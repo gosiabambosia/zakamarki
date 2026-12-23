@@ -22,6 +22,17 @@ Ciepła, wnętrzarska, redakcyjna: duża pewna typografia, beżowa baza z postar
 - Nie lubi zdań-pytań i tekstów, które „brzmią jak AI” („Dokąd dziś w głąb?” — odrzucone).
 - **Ale czytelność ponad pozawerbalność (2026-11-18):** projektuj z myślą o dalszym rozwoju — kategorie muszą być czytelne i wygodne, żeby nie pogubić się po dodaniu kolejnych funkcji. Jeśli sygnał bez słów robi chaos, wygrywa **prosta nazwa**. Jedno słowo na jeden stan i to samo wszędzie (półka, przycisk w czytniku, statystyki): *Czytam · Na później · Przeczytane*.
 
+## Wygoda i ilość treści (jej prośba, 2026-12-23 — obowiązuje na każdym ekranie)
+
+„Jak jest tak dużo symboli, liter i słów, to się robi messy i niewygodnie się na to patrzy.”
+
+- Przed pokazaniem policz teksty, liczby i znaki; usuń każdy, bez którego widok nadal jest zrozumiały.
+- Nagłówek = zwykłe słowa: „Czas czytania”, „Dni tygodnia” (odrzucone jako niejasne: „czas w hasłach · pomiar od…”, „różne hasła danego dnia · od…”, drobne wersaliki).
+- Bez zdań objaśniających formę („Wiersz = tydzień…”, „Płatek = średnio…”) — opisz oś tak, żeby nie były potrzebne (rząd „16–22 lis”).
+- Jedna wielka liczba na kafel; pozostałe wartości po stuknięciu w część rysunku (duża liczba pokazuje wtedy to miejsce).
+- Mianownik, „od kiedy” i sposób liczenia: pod „i” w rogu, jako pary słowo — wyjaśnienie, nie akapit.
+- Pola dotyku także w szczelinach; liczby nigdy się nie stykają.
+
 ## Czego nie chce
 
 - Beż-minimalizmu i „nude” **bez akcentów** (beżowa baza Wnętrza jest w porządku, bo niesie wyraźne akcenty i miniatury).
@@ -113,7 +124,8 @@ Ciepła, wnętrzarska, redakcyjna: duża pewna typografia, beżowa baza z postar
 - **Liczby w formie zawsze w jednym miejscu** (jeden rząd/krąg/kolumna), nie raz w środku, raz nad wypełnieniem. Jedna oś = jedno znaczenie; niezrozumiałe były: zagnieżdżone bloby dziś/7 dni/razem, klocki (kolor = tydzień + wysokość = otwarcia), paski serii; „losowe” bloby (każdy inny kształt) też nie.
 - **Jednostki z języka aplikacji:** „hasła” (różne hasła danego dnia, jak „7 haseł dziś”), minuty, dni — nie „otwarcia/wizyty”. Ułamek → dopełniacz l. poj.: „10,8 hasła”.
 - **Wybrane formy (Czas i rytm):** czas czytania = **heatmapa dni × godzin** (granat, stopnie musztardy → róż) — przerobiona w grudniu (niżej), bo nie może być tak: kratka na każdą godzinę każdego dnia (po miesiącach urośnie, większość kratek pusta — w dzień jest w pracy); dni tygodnia = **rozeta** (pomidorowe pole, kremowe płatki-krople wokół gwiazdy z logo, najdłuższy musztardowy, liczby w jednym kręgu). Kalendarz i reszta form — odłożone. Próbnik: `.drafts/makiety/statystyki-czas.html` (+ `-r1`, `-r2`), wspólne liczby i sztuczny ślad 10 tygodni: `.drafts/makiety/stat-dane.js`.
-- **Heatmapa — wybrana 2026-12-23: wiersz = tydzień** (ostatnie 10), bloki 3-godzinne (8 kolumn), doba **od południa do południa** (noc w jednym wierszu), minuty tygodnia w jednej kolumnie po prawej, stopnie < 10 / 10–30 / 30–90 / > 90 min. Odrzucone: wiersz = dzień tygodnia, wiersz = dzień z czytaniem. Kolory kafli (heatmapa i rozeta) wybiera sama w `.drafts/makiety/statystyki-kolory.html` (podgląd przyklejony, pola kolorów pod kaflem, jej paleta z odmianami; „=” = dwa sąsiednie stopnie prawie takie same). `.drafts/makiety/statystyki-heatmapa.html`.
+- **Heatmapa — wybrana 2026-12-23: wiersz = tydzień** (ostatnie 10), bloki 3-godzinne (8 kolumn), doba **od południa do południa** (noc w jednym wierszu), minuty tygodnia w jednej kolumnie po prawej, stopnie < 10 / 10–30 / 30–90 / > 90 min. Odrzucone: wiersz = dzień tygodnia, wiersz = dzień z czytaniem. **Stopnie od v2: do 10, 10–30, 30–60, od 60 min** (jej prośba: większa szansa na róż; rekord do 23 gru: 35 min w bloku). **Kolory (wybrała w próbniku `.drafts/makiety/statystyki-kolory.html`):** heatmapa tło `#05094d`, stopnie `#634d38` `#93702d` `#d6a11e` `#f6b3d3`; rozeta tło `#d0472f`, płatki `#fffcf5`, wyróżniony `#d6a11e`, gwiazda `#05094d`. Nocą kafel heatmapy z cienkim obrysem `--rule`.
+- **Kafle uproszczone (2026-12-23, czekają na jej ocenę):** `.drafts/makiety/statystyki-kafle.html` — tytuł, jedna liczba, forma, „i”. Heatmapa: 4 podpisy godzin, tydzień jako zakres dat, skala jako pasek z granicami; stuknięte pole trafia do dużej liczby. Rozeta: same dni przy płatkach, musztardowy płatek = ten dzień, o którym mówi liczba (domyślnie najwyższy). Mianownik i „od kiedy” (zasada Precyzja) przeniesione pod „i”. `.drafts/makiety/statystyki-heatmapa.html`.
 - **Pasek postępu czytania** w kobalcie `--pop-cobalt` (v29; wcześniej tęczowy gradient ze starej palety).
 
 ### Czytelność ponad wszystko w czytniku
@@ -123,5 +135,6 @@ Ciepła, wnętrzarska, redakcyjna: duża pewna typografia, beżowa baza z postar
 ## Jak proponować zmiany wyglądu
 
 - Pokazuj **2–3 konkretne warianty na żywo** (makieta HTML w przeglądarce albo w aplikacji), z rekomendacją, nie opisy.
+- Sprawdź listę „Wygoda i ilość treści”.
 - Zanim pokażesz, **obejrzyj sama w pełnym i małym rozmiarze** i popraw oczywiste błędy (przycięcia, nachodzenie, nieczytelność).
 - Przy nowych referencjach: wyciągnij wspólny język (co łączy obrazy), dopisz do sekcji „Co lubi” i zaproponuj, co z tego przenieść.
