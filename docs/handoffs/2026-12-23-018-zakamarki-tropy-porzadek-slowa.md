@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-23
 **Stan:** `zakamarki-v31` na `main` (v30 + odstęp liczb na okładkach), wdrożone. Baza **v5**, kopia **v5**. Jej kopia sprzed zmiany: 23.12, 01:50.
-**Następny krok:** jej ocena uproszczonych kafli (`.drafts/makiety/statystyki-kafle.html`), potem pigułka Tropy w tym samym układzie.
+**Następny krok:** jej ocena pigułki Tropy (`.drafts/makiety/statystyki-tropy.html`), potem Hasła.
 
 Sesję zaczął prompt z handoffu 016, ale stan prac był już po 017 (układ ekranu = pigułki, rozeta wybrana) — obowiązuje 017.
 
@@ -18,6 +18,7 @@ Sesję zaczął prompt z handoffu 016, ale stan prac był już po 017 (układ ek
 - **Heatmapa, runda 2:** `.drafts/makiety/statystyki-heatmapa.html`; **wybrała 1 (wiersz = tydzień)**.
 - **Próbnik kolorów** `.drafts/makiety/statystyki-kolory.html`: heatmapa i rozeta naraz, stuknięcie w część kafla albo pole pod nim wybiera, co się koloruje; paleta = jej kolory (kropka) i ich odmiany; cofnij, od nowa, dzień/noc, „kopiuj”. Wybór trzyma localStorage przeglądarki (`mk-stat-kolory`). Kolor tekstu dobiera się sam według kontrastu. **Wybrane kolory zapisane w STYL.**
 - **Kafle uproszczone** `.drafts/makiety/statystyki-kafle.html` po jej uwadze o natłoku tekstu: tytuł, jedna liczba, forma, szczegóły pod „i”, wartości po stuknięciu. Róż od 60 min (rekord w jej danych: 35 min). Rozeta liczy już według zasad v30 (PL/EN jedno hasło, bez otwarć < 5 s), stąd 5,3 zamiast 6 w poniedziałki.
+- **Układ kafli przyjęty „na razie”.** **Tropy:** pięć kafli w `statystyki-tropy.html` (formy w STYL, definicje w STATYSTYKI). Sztuczny ślad 46 tropów wbudowany w makietę (`synthTrees`). Powtórzone tropy sprzed v30 (Wabi-sabi ×2, Albert Camus ×2) liczą się osobno, tak jak na liście Tropy; scalenie tylko za jej zgodą.
 - **v31:** „9/26” na karcie „Czytaj dalej” dziedziczyło −1,66 px odstępu od wielkiej litery okładki; `.lvl b` ma teraz własny odstęp +0,03 em.
 
 ## Sprawdzone
@@ -39,8 +40,8 @@ Na start:
 
 Zadanie — etap 5a, ciąg dalszy:
 1. Zapytaj, jak v30 działa na telefonie (pasek, PL, mapa z ×, Na później na mapie); poprawki przed nowymi rzeczami.
-2. „Czas i rytm”: jej ocena .drafts/makiety/statystyki-kafle.html; kolory i formy są już wybrane (STYL). Zasada „Wygoda i ilość treści” w STYL obowiązuje na każdym ekranie.
-3. Kolejne pigułki grupy 1: Tropy, Hasła, Półki i zakreślenia — po jednej.
+2. „Tropy”: jej ocena .drafts/makiety/statystyki-tropy.html („Czas i rytm” przyjęte, STYL). Zasada „Wygoda i ilość treści” w STYL obowiązuje na każdym ekranie.
+3. Kolejne pigułki grupy 1: Hasła, Półki i zakreślenia — po jednej, w układzie z statystyki-kafle.html.
 4. Znak czwartego kółka w pasku, ekran #/statystyki, CACHE +1.
 
 Zasady: po polsku, krótko, jedna decyzja naraz, opcje próbką/kształtem/położeniem. Makiety tylko z serwera, wąski panel (~480 px). Każdą odpowiedź kończ sekcją „Dalej”. Nigdy nie commituj jej danych ani plików kopii. Na koniec handoff, aktualizacja PLAN/STYL, commit, push; pokaż obserwacje task-observer.

@@ -77,7 +77,7 @@ statystyki · czas, dni-tyg, kalendarz, długość, tropy, kształt, daleko, mos
 
 Ekran: pigułki grup u góry, jedna grupa naraz; grupa „Wikidata” w aplikacji nazywa się **Tematyka**. Wybrane formy: `czas` — heatmapa: wiersz = tydzień, kolumny = 3-godzinne bloki, doba od południa (wybrana 2026-12-23), `dni-tyg` — rozeta (liczy **różne hasła dziennie**, średnio na dzień danego typu, z „×N” dni w danych). Pozostałe — jeszcze do wyboru (próbnik `.drafts/makiety/statystyki-czas.html`).
 
-**Uwagi do liczenia (od v30):** wizyty poniżej 5 s to często hasła mijane przy „wstecz” (w kopii z 23.12: 37 ze 139 zmierzonych) — pomijać je w `nowe`, `kalendarz`, `dni-tyg`; PL i EN tego samego hasła liczyć jako jedno (`oneKey()`); tropy z v30 są krótsze w liczbie (jedno hasło = jedno miejsce), więc przy `tropy` podawać „od kiedy”. `jak długo czeka` da się liczyć od v30 (`savedMeta.at`).
+**Uwagi do liczenia (od v30):** wizyty poniżej 5 s to często hasła mijane przy „wstecz” (w kopii z 23.12: 37 ze 139 zmierzonych) — pomijać je w `nowe`, `kalendarz`, `dni-tyg`; PL i EN tego samego hasła liczyć jako jedno (`oneKey()`); tropy z v30 są krótsze w liczbie (jedno hasło = jedno miejsce), więc przy `tropy` podawać „od kiedy”. **Trop w statystykach = co najmniej dwa hasła** (jak lista Tropy na starcie); w kopii z 23.12: 16 tropów i 22 pojedyncze hasła. **Most = hasło, do którego doszła linkiem w co najmniej dwóch tropach o różnych początkach** — bez tego warunku mostami stawały się hasła otwarte drugi raz przed v30 (Wabi-sabi, Albert Camus). `jak długo czeka` da się liczyć od v30 (`savedMeta.at`).
 
 ## Wybór według tego, kiedy da się go zbudować
 
