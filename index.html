@@ -123,6 +123,12 @@
       <div id="nodes-list" class="card rec-card" hidden></div>
     </section>
 
+    <!-- Statystyki (etap 5a): pigułki grup, jedna grupa naraz; kafle rysuje renderStats(). -->
+    <section id="view-stats" class="view" hidden>
+      <div id="st-pills" class="st-pills" role="group" aria-label="Grupy statystyk"></div>
+      <div id="st-tiles" class="st-tiles"></div>
+    </section>
+
     <section id="view-results" class="view" hidden>
       <h2 class="label" id="results-label">Wyniki</h2>
       <ul id="results-list" class="list"></ul>
@@ -254,7 +260,7 @@
     <div id="sb-more" class="sb-more" hidden></div>
   </div>
 
-  <!-- Dolny pasek ekranów (C1): tylko poza czytnikiem. Kolejne kółko: Statystyki. -->
+  <!-- Dolny pasek ekranów (C1): tylko poza czytnikiem. Czwarte kółko: Statystyki (znak tymczasowy: trzy słupki). -->
   <nav id="dock" class="dock" aria-label="Ekrany">
     <a href="#" data-v="home" aria-label="Biblioteka">
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 4.5h3.5v15H4zM9.5 4.5H13v15H9.5zM15.2 5.6l3.3-.9 3 14.4-3.3.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
@@ -264,6 +270,9 @@
     </a>
     <a href="#/wezly" data-v="nodes" aria-label="Węzły">
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="8.4" cy="12" r="6.6"/><circle cx="15.6" cy="12" r="6.6"/></g><path d="M12 6.47A6.6 6.6 0 0 1 12 17.53A6.6 6.6 0 0 1 12 6.47Z" fill="currentColor"/></svg>
+    </a>
+    <a href="#/statystyki" data-v="stats" aria-label="Statystyki">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3.5 13H7.5V20H3.5zM10 8.5H14V20H10zM16.5 4H20.5V20H16.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
     </a>
   </nav>
 

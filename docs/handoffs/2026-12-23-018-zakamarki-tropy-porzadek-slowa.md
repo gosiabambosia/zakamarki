@@ -1,3 +1,5 @@
+> Ta sama sesja ma dalszy ciąg w handoffie **019** (ekran Statystyki, v32). Prompt bierz stamtąd.
+
 # Handoff: Zakamarki — porządek w tropach, PL/EN jako jedno hasło, zapis słów, heatmapa runda 2
 
 **Data:** 2026-12-23

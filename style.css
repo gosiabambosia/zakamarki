@@ -788,10 +788,59 @@ a.sb-src, .sb-ext { display: inline-block; margin-top: 4px; color: var(--muted);
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgb(0 0 0 / .18);
 }
-html:not([data-view="home"]):not([data-view="highlights"]):not([data-view="nodes"]) .dock { display: none; }
+html:not([data-view="home"]):not([data-view="highlights"]):not([data-view="nodes"]):not([data-view="stats"]) .dock { display: none; }
 .dock a { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: var(--fg); }
-html[data-view="home"] .dock [data-v="home"], html[data-view="highlights"] .dock [data-v="highlights"], html[data-view="nodes"] .dock [data-v="nodes"] { background: var(--pop-ink); color: var(--on-pop); }
-html[data-view="home"] main, html[data-view="highlights"] main, html[data-view="nodes"] main { padding-bottom: 110px; }
+html[data-view="home"] .dock [data-v="home"], html[data-view="highlights"] .dock [data-v="highlights"], html[data-view="nodes"] .dock [data-v="nodes"], html[data-view="stats"] .dock [data-v="stats"] { background: var(--pop-ink); color: var(--on-pop); }
+html[data-view="home"] main, html[data-view="highlights"] main, html[data-view="nodes"] main, html[data-view="stats"] main { padding-bottom: 110px; }
+
+/* ——— ekran Statystyki (5a): kafel = pełne pole koloru, tytuł, jedna liczba, rysunek ———
+   --st-b tło, --st-i tekst, --st-m podpisy, --st-a wyróżnione. Kolory heatmapy i rozety wybrane przez nią 2026-12-23. */
+.st-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 8px var(--gutter) 4px; }
+.st-pills::-webkit-scrollbar { display: none; }
+.st-pills button {
+  flex: none; min-height: 42px; padding: 0 16px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: .92rem; font-weight: 600; border: 1.5px solid var(--fg); background: var(--surface); color: var(--fg);
+}
+.st-pills button[aria-pressed="true"] { background: var(--pop-ink); border-color: var(--pop-ink); color: var(--on-pop); }
+.st-tiles { display: grid; gap: 12px; margin-top: 10px; align-items: start; }
+@media (min-width: 700px) { .st-tiles { grid-template-columns: 1fr 1fr; } }
+.st-tiles .empty { grid-column: 1 / -1; }
+.st-tile { position: relative; min-width: 0; border-radius: var(--radius); padding: 18px 18px 20px; background: var(--st-b); color: var(--st-i); }
+.st-heat { --st-b: #05094d; --st-i: #fffcf5; --st-m: #b9b8c6; --h0: #1e2255; --h1: #634d38; --h2: #93702d; --h3: #d6a11e; --h4: #f6b3d3; }
+.st-rose { --st-b: #d0472f; --st-i: #fffcf5; --st-m: #ffe6dc; --st-a: #d6a11e; --st-star: #05094d; }
+.st-far { --st-b: #f6b3d3; --st-i: #05094d; --st-m: #4a3464; --st-a: #d0472f; }
+:root[data-scheme="dark"] .st-heat { box-shadow: inset 0 0 0 1.5px var(--rule); }   /* granat na granacie: cienki obrys */
+.st-tile h2 { margin: 0; padding-right: 36px; font-size: 1.05rem; font-weight: 600; line-height: 1.3; }
+.st-i { position: absolute; right: 6px; top: 6px; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; display: grid; place-items: center; }
+.st-i svg { width: 22px; height: 22px; opacity: .75; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.st-i[aria-expanded="true"] svg { opacity: 1; }
+.st-num { display: flex; align-items: flex-end; gap: 12px; min-height: 46px; margin: 16px 0 20px; }
+.st-num b { font-size: 3.7rem; font-weight: 600; letter-spacing: -.03em; line-height: .74; font-variant-numeric: tabular-nums; }
+.st-num > span { min-width: 0; font-size: 1.12rem; font-weight: 600; line-height: 1.1; }
+.st-num small { display: block; margin-top: 3px; font-size: .86rem; font-weight: 500; color: var(--st-m); overflow-wrap: anywhere; }
+.st-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.st-svg text { fill: var(--st-i); font-size: 12.5px; font-weight: 500; }
+.st-svg .mu { fill: var(--st-m); font-size: 12px; font-weight: 400; }
+.st-svg .tot { font-size: 14px; font-weight: 600; }
+.st-svg .h0 { fill: var(--h0); } .st-svg .h1 { fill: var(--h1); } .st-svg .h2 { fill: var(--h2); } .st-svg .h3 { fill: var(--h3); } .st-svg .h4 { fill: var(--h4); }
+.st-svg rect.on { stroke: var(--st-i); stroke-width: 2.4; }
+.st-svg .hit { fill: transparent; cursor: pointer; }
+.st-svg [data-day] { cursor: pointer; outline: none; }
+.st-svg .petal { fill: var(--st-i); } .st-svg .on .petal { fill: var(--st-a); }
+.st-svg [data-day]:focus-visible .petal { stroke: var(--st-star); stroke-width: 2.5; }
+.st-svg .wd { font-size: 15px; } .st-svg .on .wd { font-weight: 700; }
+.st-svg .star { fill: var(--st-star); pointer-events: none; }
+.st-path { list-style: none; margin: 0; padding: 0; }
+.st-path li { position: relative; padding: 0 0 18px 28px; font-size: 1rem; font-weight: 500; line-height: 1.25; }
+.st-path li:last-child { padding-bottom: 0; font-weight: 700; }
+.st-path li::before { content: ""; position: absolute; left: 3px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--st-i); }
+.st-path li:last-child::before { background: var(--st-a); }
+.st-path li:not(:last-child)::after { content: ""; position: absolute; left: 7.8px; top: 14px; bottom: -6px; width: 2.4px; background: var(--st-i); }
+.st-path li.gap { color: var(--st-m); font-size: .9rem; }
+.st-path li.gap::before { left: 6px; top: 7px; width: 6px; height: 6px; }
+.st-info { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 18px 0 0; padding-top: 14px; font-size: .88rem; line-height: 1.3; border-top: 1px solid color-mix(in srgb, var(--st-i) 28%, transparent); }
+.st-info dt { color: var(--st-m); }
+.st-info dd { margin: 0; font-weight: 500; }
 
 /* ——— ekran Zakreślenia ——— */
 .hl-filter { display: flex; align-items: center; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
