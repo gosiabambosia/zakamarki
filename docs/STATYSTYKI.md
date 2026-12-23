@@ -50,7 +50,7 @@ statystyki · czas, dni-tyg, kalendarz, długość, tropy, kształt, daleko, mos
 - [x] **zakreślenia** (`zakreślenia`) — Liczba zakreśleń, kolory, hasła z największą liczbą zakreśleń. _Źródło: zakreślenia._
 - [ ] **ostatnie zakreślenie** (`ostatnie`) — Cytat ostatniego zakreślenia z hasłem i dniem. _Źródło: zakreślenia._
 - [x] **dokąd prowadzą zakreślenia** (`dokąd`) — Hasła, do których linkują zakreślone fragmenty, i czy je potem otworzyłaś. _Źródło: zakreślenia._
-- [x] **sprawdzane słowa** (`słowa`) — Słowa i frazy sprawdzane w Wikisłowniku i tłumaczu. _Źródło: nowy zapis — wynik od wdrożenia._
+- [x] **sprawdzane słowa** (`słowa`) — Słowa i frazy sprawdzane w Wikisłowniku i tłumaczu. _Źródło: zapis od v30 (23 gru 2026), magazyn `words`._
 
 ## Mapa linków — sieć wokół przeczytanych haseł (bez nowych zapytań)
 
@@ -76,6 +76,8 @@ statystyki · czas, dni-tyg, kalendarz, długość, tropy, kształt, daleko, mos
 ## Wygląd (od 2026-11-23)
 
 Ekran: pigułki grup u góry, jedna grupa naraz; grupa „Wikidata” w aplikacji nazywa się **Tematyka**. Wybrane formy: `czas` — heatmapa dni × godzin (do przerobienia: mniej pustych kratek, skala na miesiące), `dni-tyg` — rozeta (liczy **różne hasła dziennie**, średnio na dzień danego typu, z „×N” dni w danych). Pozostałe — jeszcze do wyboru (próbnik `.drafts/makiety/statystyki-czas.html`).
+
+**Uwagi do liczenia (od v30):** wizyty poniżej 5 s to często hasła mijane przy „wstecz” (w kopii z 23.12: 37 ze 139 zmierzonych) — pomijać je w `nowe`, `kalendarz`, `dni-tyg`; PL i EN tego samego hasła liczyć jako jedno (`oneKey()`); tropy z v30 są krótsze w liczbie (jedno hasło = jedno miejsce), więc przy `tropy` podawać „od kiedy”. `jak długo czeka` da się liczyć od v30 (`savedMeta.at`).
 
 ## Wybór według tego, kiedy da się go zbudować
 
