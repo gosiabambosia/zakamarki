@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-23
 **Stan:** `zakamarki-v30` na `main`, wdrożone. Baza **v5**, kopia **v5**. Jej kopia sprzed zmiany: 23.12, 01:50.
-**Następny krok:** wybór heatmapy (1–3), potem próbnik kolorów i pigułka Tropy.
+**Następny krok:** jej linijka z próbnika kolorów (`.drafts/makiety/statystyki-kolory.html`), potem pigułka Tropy.
 
 Sesję zaczął prompt z handoffu 016, ale stan prac był już po 017 (układ ekranu = pigułki, rozeta wybrana) — obowiązuje 017.
 
@@ -15,7 +15,8 @@ Sesję zaczął prompt z handoffu 016, ale stan prac był już po 017 (układ ek
 
 ## Statystyki
 - **`słowa`:** magazyn `words`; słowo po 2 s na ekranie (samo zakreślanie się nie liczy), fraza po „Tłumacz”.
-- **Heatmapa, runda 2:** `.drafts/makiety/statystyki-heatmapa.html`; rekomendacja: 1 (wiersz = tydzień).
+- **Heatmapa, runda 2:** `.drafts/makiety/statystyki-heatmapa.html`; **wybrała 1 (wiersz = tydzień)**.
+- **Próbnik kolorów** `.drafts/makiety/statystyki-kolory.html`: heatmapa i rozeta naraz, stuknięcie w część kafla albo pole pod nim wybiera, co się koloruje; paleta = jej kolory (kropka) i ich odmiany; cofnij, od nowa, dzień/noc, „kopiuj”. Wybór trzyma localStorage przeglądarki (`mk-stat-kolory`). Kolor tekstu dobiera się sam według kontrastu. Formy bez zmian.
 
 ## Sprawdzone
 Logika tropów na jej kopii tylko w pamięci (641 usunięć, żadna rodzina się nie rozpadła; historia od nowa: 23 rodziny zamiast 38). W przeglądarce 375 px: migracja v4 → v5, chip PL i „wstecz”, pasek (dzień, noc), mapa, cofanie, zapis słów, import kopii v4. **Niesprawdzone:** prawdziwy telefon z Androidem (gest „wstecz”, przytrzymanie linku).
@@ -36,7 +37,7 @@ Na start:
 
 Zadanie — etap 5a, ciąg dalszy:
 1. Zapytaj, jak v30 działa na telefonie (pasek, PL, mapa z ×, Na później na mapie); poprawki przed nowymi rzeczami.
-2. Heatmapa: jej wybór z .drafts/makiety/statystyki-heatmapa.html (1–3) → próbnik kolorów kafli i skali.
+2. Kolory „Czasu i rytmu”: jej linijka z .drafts/makiety/statystyki-kolory.html → zapisać w STYL (heatmapa: wiersz = tydzień, już wybrana).
 3. Kolejne pigułki grupy 1: Tropy, Hasła, Półki i zakreślenia — po jednej.
 4. Znak czwartego kółka w pasku, ekran #/statystyki, CACHE +1.
 
