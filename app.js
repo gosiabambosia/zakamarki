@@ -53,8 +53,9 @@ function lsAll() {
    zapisana; oldVersion mówi, od której zaczynamy, więc każdy krok dodaje tylko to, czego brakuje,
    a istniejące magazyny (i dane w nich) zostają nietknięte.
    v1: kv + history. v2: reads (stan czytania każdego hasła, etap 3.3).
-   v3: highlights (zakreślenia, etap 3b) — klucz id, indeksy po haśle i czasie. */
-const DB_VERSION = 4;
+   v3: highlights (zakreślenia, etap 3b) — klucz id, indeksy po haśle i czasie.
+   v5: words (sprawdzane słowa i frazy, etap 5a) — klucz id, indeks po czasie. */
+const DB_VERSION = 5;
 
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -74,6 +75,7 @@ function openDB() {
       }
       // v4 (etap 4): linki wychodzące haseł — pamięć podręczna do Tropu i Węzłów, poza kopią zapasową.
       if (e.oldVersion < 4) db.createObjectStore('links', { keyPath: 'title' });
+      if (e.oldVersion < 5) db.createObjectStore('words', { keyPath: 'id' }).createIndex('at', 'at');
     };
     // Starsza wersja aplikacji otwarta w innej karcie trzyma bazę i blokuje aktualizację.
     req.onblocked = () => {
@@ -163,6 +165,11 @@ const store = {
     if (!this.db) { lsSet('highlights', state.highlights); return; }
     tx('highlights', 'readwrite', (h) => { h.delete(id); }).catch(() => {});
   },
+  // Sprawdzane słowa i frazy: jeden wpis na sprawdzenie (statystyka „sprawdzane słowa”).
+  putWords(list) {
+    if (!this.db) { lsSet('words', state.words); return; }
+    tx('words', 'readwrite', (w) => { for (const rec of list) w.put(rec); }).catch(() => {});
+  },
   // Linki wychodzące (etap 4): czytane dopiero przy pierwszym liczeniu Tropu albo Węzłów, nie przy starcie.
   // Bez IndexedDB żyją tylko do końca sesji (da się je zawsze pobrać jeszcze raz).
   allLinks() { return this.db ? tx('links', 'readonly', (l) => l.getAll()).catch(() => []) : Promise.resolve([]); },
@@ -189,16 +196,18 @@ store.ready = (async () => {
     ]);
     keys.forEach((k, i) => { store.cache[k] = values[i]; });
     if (!('migratedAt' in store.cache)) await migrateFromLocalStorage();
-    const [hist, hkeys, reads, highlights] = await Promise.all([
+    const [hist, hkeys, reads, highlights, words] = await Promise.all([
       tx('history', 'readonly', (h) => h.getAll()),
       tx('history', 'readonly', (h) => h.getAllKeys()),
       tx('reads', 'readonly', (r) => r.getAll()),
-      tx('highlights', 'readonly', (h) => h.getAll())
+      tx('highlights', 'readonly', (h) => h.getAll()),
+      tx('words', 'readonly', (w) => w.getAll())
     ]);
     hist.forEach((e, i) => store.keys.set(e, hkeys[i]));
     store.cache.history = hist;
     store.cache.reads = reads;
     store.cache.highlights = highlights;
+    store.cache.words = words;
   } catch {
     store.db = null;                   // tryb zapasowy: localStorage jak w etapach 1–2
     store.cache = lsAll();
@@ -209,6 +218,9 @@ store.ready = (async () => {
 const state = {
   history: [],                            // każda wizyta: {title, at, from, j?, end?, ms?, p?}
   saved: [],                              // półka „Na później” (ręcznie)
+  savedMeta: {},                          // hasło z „Na później” → {at, from?, trail}: kiedy i skąd odłożone
+  words: [],                              // sprawdzane słowa i frazy (magazyn „words”)
+  twins: new Map(),                       // hasło ↔ to samo hasło w drugim języku
   trails: [],
   thumbs: {},
   reads: new Map(),                       // tytuł → stan czytania (magazyn „reads”)
@@ -218,6 +230,7 @@ const state = {
   visit: null,                            // bieżąca wizyta: {entry, fresh}
   current: null,
   pendingFrom: null,                      // ustawiane, gdy klikasz link w artykule
+  pendingSwap: null,                      // {from, to} — chip PL: to samo hasło w drugim języku
   pendingResume: null,                    // id tropu, gdy wracasz do niego z ekranu startowego
   pendingReadResume: null,                // hasło do otwarcia na pierwszym nieprzeczytanym akapicie
   searchFrom: null,                       // hasło, z którego otwarto wyszukiwarkę w czytniku (skok)
@@ -237,13 +250,24 @@ async function api(params, lang = WIKI_LANG) {
 }
 
 /* ——— tropy ———
-   Trop = {id, steps: [{t: tytuł, j?: 1 przy skoku z wyszukiwarki}], pos, start, end, branchOf?}.
-   pos wskazuje, gdzie w tropie jesteś: powrót o krok przesuwa pos i niczego nie kasuje.
+   Trop = {id, steps: [{t: tytuł, alt?: to samo hasło w drugim języku, j?: 1 przy skoku z wyszukiwarki}],
+   pos, start, end, branchOf?}. pos wskazuje, gdzie w tropie jesteś: powrót o krok przesuwa pos.
    Nowy link z wcześniejszego kroku tworzy odgałęzienie: nowy trop ze wspólnym początkiem.
-   Bieżący trop jest zawsze ostatni na liście; wznowienie starego przenosi go na koniec. */
+   Bieżący trop jest zawsze ostatni na liście; wznowienie starego przenosi go na koniec.
+   Dwie warstwy: `history` = wszystko, co się otworzyło (nigdy nie edytowane, z niej liczą się statystyki);
+   `trails` = trop, który można porządkować (usuwanie haseł na mapie).
+   Jedno hasło = jedno miejsce w tropie: ponowne otwarcie wraca do tego miejsca, a nie zaczyna nowego
+   tropu; wersja polska i angielska to jeden krok (t = ta, którą czytasz, alt = druga). */
 const MAX_TRAILS = 500;
 const curTrail = () => state.trails[state.trails.length - 1] || null;
 const trailTitles = (T) => T.steps.map((s) => s.t);
+const isStep = (s, title) => !!s && (s.t === title || s.alt === title);
+// Miejsce hasła w tropie: bieżący krok, a jeśli to nie on — ostatnie wystąpienie.
+function stepIndex(T, title) {
+  if (isStep(T.steps[T.pos], title)) return T.pos;
+  for (let i = T.steps.length - 1; i >= 0; i--) if (isStep(T.steps[i], title)) return i;
+  return -1;
+}
 
 function newTrail(steps, at, branchOf) {
   const T = { id: 't' + at.toString(36) + '-' + state.trails.length, steps, pos: steps.length - 1, start: at, end: at };
@@ -253,33 +277,112 @@ function newTrail(steps, at, branchOf) {
   return T;
 }
 
+const byEnd = (a, b) => (b.end || 0) - (a.end || 0);
+// Trop, w którym to hasło już jest: najpierw bieżący, potem jego odgałęzienia, a z everywhere — wszystkie
+// (tropy z co najmniej dwoma hasłami przed pojedynczymi, od najświeższego).
+function findPlace(title, everywhere) {
+  const T = curTrail();
+  if (!T) return null;
+  const lists = [[T], trailFamily(T).sort(byEnd)];
+  if (everywhere) lists.push(state.trails.filter((F) => F.steps.length > 1).sort(byEnd), [...state.trails].sort(byEnd));
+  for (const list of lists) for (const F of list) { const k = stepIndex(F, title); if (k !== -1) return { F, k }; }
+  return null;
+}
+
+// Krok pokazuje tę wersję językową, którą czytasz — tak samo we wszystkich odgałęzieniach.
+function showVersion(T, from, to) {
+  for (const F of trailFamily(T)) for (const s of F.steps) if (isStep(s, from)) { s.alt = from; s.t = to; }
+}
+
+// Wejście w istniejące miejsce tropu. Nie zmienia T.end: samo przejście (np. seria „wstecz”) to jeszcze
+// nie czytanie; dzień tropu przesuwa dopiero pomiar (meter.countAsRead).
+function goToStep({ F, k }, title) {
+  state.trails.splice(state.trails.indexOf(F), 1);
+  state.trails.push(F);
+  F.pos = k;
+  if (F.steps[k].t !== title) showVersion(F, F.steps[k].t, title);
+}
+
 // Jeden krok czytania. from = hasło, z którego kliknięto link; jump = skok z wyszukiwarki w czytniku;
-// resume = id tropu wybranego na ekranie startowym.
-function applyStep(title, { from = null, jump = false, resume = null, at = Date.now() } = {}) {
+// resume = id tropu wybranego na ekranie startowym; swap = hasło, którego drugą wersję językową otwierasz.
+function applyStep(title, { from = null, jump = false, resume = null, swap = null, at = Date.now() } = {}) {
   let T = curTrail();
+  if (swap && T && isStep(T.steps[T.pos], swap)) { showVersion(T, swap, title); return; }
   if (resume) {
-    const i = state.trails.findIndex((t) => t.id === resume);
-    if (i !== -1) {
-      T = state.trails.splice(i, 1)[0];
-      state.trails.push(T);
-      const k = trailTitles(T).lastIndexOf(title);
-      if (k !== -1) { T.pos = k; T.end = at; return; }
-    }
+    const F = state.trails.find((t) => t.id === resume);
+    const k = F ? stepIndex(F, title) : -1;
+    if (k !== -1) { goToStep({ F, k }, title); return; }
   }
   const src = from || (jump && T ? T.steps[T.pos].t : null);
-  if (T && src && T.steps[T.pos]?.t === src) {
-    if (T.steps[T.pos + 1]?.t === title) { T.pos++; T.end = at; return; }   // znowu tą samą drogą
-    if (T.pos < T.steps.length - 1) T = newTrail(T.steps.slice(0, T.pos + 1), at, T.id);   // odgałęzienie
-    T.steps.push(jump ? { t: title, j: 1 } : { t: title });
-    T.pos = T.steps.length - 1;
-    T.end = at;
-    return;
+  // Link albo skok do hasła, które już jest w tym tropie: wracasz do niego. Bez źródła (wyszukanie ze startu,
+  // „Ostatnio otwarte”, Węzły, „wstecz”): do najświeższego tropu, w którym to hasło już jest.
+  const place = findPlace(title, !src);
+  if (place) { goToStep(place, title); return; }
+  if (!src) { newTrail([{ t: title }], at); return; }
+  if (!T || !isStep(T.steps[T.pos], src)) {
+    const p = findPlace(src, true);
+    if (p) { goToStep(p, src); T = p.F; } else T = newTrail([{ t: src }], at);
   }
-  if (T && !src) {                       // „wstecz”, stuknięcie w trop albo w hasło z historii
-    const k = trailTitles(T).indexOf(title);
-    if (k !== -1) { T.pos = k; T.end = at; return; }
+  if (T.pos < T.steps.length - 1) T = newTrail(T.steps.slice(0, T.pos + 1), at, T.id);   // odgałęzienie
+  T.steps.push(jump ? { t: title, j: 1 } : { t: title });
+  T.pos = T.steps.length - 1;
+  T.end = at;
+}
+
+/* Starsze tropy (do v29) zapisywały chip PL jako osobny krok. Sąsiednie kroki w różnych językach, bez
+   skoku i bez alt, mogły powstać tylko tak (linki w treści prowadzą w obrębie jednego języka), więc
+   składamy je w jeden krok. Tylko dla starych danych (pierwszy start v30, import kopii v1–v4). */
+function foldVersions(trails) {
+  let changed = false;
+  for (const T of trails) {
+    for (let i = 1; i < T.steps.length; i++) {
+      const a = T.steps[i - 1], b = T.steps[i];
+      const pair = !b.j && !b.alt && (isStep(a, b.t) || (!a.alt && langOf(a.t) !== langOf(b.t)));
+      if (!pair) continue;
+      const other = a.t === b.t ? a.alt : a.t;
+      const step = { ...a, t: b.t };
+      if (other) step.alt = other;
+      T.steps.splice(i - 1, 2, step);
+      if (T.pos >= i) T.pos--;
+      i--;
+      changed = true;
+    }
   }
-  newTrail(src ? [{ t: src }, { t: title }] : [{ t: title }], at);
+  return changed;
+}
+
+/* Usunięcie hasła z tropu (mapa): znika z całej rodziny tropu, a to, co otworzyłaś dalej, podpina się
+   pod poprzednie hasło. Odgałęzienie, które po tym niczego nie wnosi (jest początkiem innego), znika.
+   Historia wizyt i stan czytania zostają. */
+function removeFromTrail(T, title) {
+  let fam = trailFamily(T);
+  for (const F of fam) {
+    for (let i = F.steps.length - 1; i >= 0; i--) {
+      if (!isStep(F.steps[i], title) || (F === T && i === F.pos)) continue;
+      F.steps.splice(i, 1);
+      if (F.pos > i || F.pos >= F.steps.length) F.pos = Math.max(0, F.pos - 1);
+    }
+  }
+  const startOf = (A, B) => A.steps.length <= B.steps.length && A.steps.every((s, i) => isStep(B.steps[i], s.t));
+  for (const F of [...fam].sort((a, b) => a.steps.length - b.steps.length)) {
+    if (F === T) continue;
+    const into = fam.find((G) => G !== F && startOf(F, G));
+    if (F.steps.length && !into) continue;
+    fam = fam.filter((G) => G !== F);
+    dropTrail(F, into || T);
+  }
+}
+function dropTrail(F, into) {
+  state.trails.splice(state.trails.indexOf(F), 1);
+  into.end = Math.max(into.end || 0, F.end || 0);
+  // Odgałęzienia usuwanego tropu przechodzą do jego rodzica; po usunięciu korzenia korzeniem zostaje `into`.
+  if (!F.branchOf) delete into.branchOf;
+  for (const G of state.trails) if (G !== into && G.branchOf === F.id) G.branchOf = F.branchOf || into.id;
+  if (into.branchOf === F.id) into.branchOf = F.branchOf;
+  const moved = state.highlights.filter((h) => h.trail === F.id);
+  for (const h of moved) h.trail = into.id;
+  if (moved.length) store.putHighlights(moved);
+  for (const m of Object.values(state.savedMeta)) if (m.trail === F.id) m.trail = into.id;
 }
 
 // Pierwsze uruchomienie z archiwum tropów: odtwarzamy je z historii otwarć (pole from mówi,
@@ -289,6 +392,7 @@ function loadTrails() {
   if (Array.isArray(saved)) return saved;
   state.trails = [];
   for (const h of state.history) applyStep(h.title, { from: h.from || null, at: h.at });
+  foldVersions(state.trails);
   const old = store.get('trail', []);    // stary zapis bieżącego tropu (sama lista tytułów)
   if (!state.trails.length && old.length) newTrail(old.map((t) => ({ t })), Date.now());
   store.set('trails', state.trails);
@@ -436,12 +540,43 @@ const GLASS = COVER_COLORS;
 const GLASS_TEXT = COVER_INKS;
 const SHELF_ROW_MAX = 24;                 // w rzędzie; reszta po rozwinięciu półki
 
+// Wersja polska i angielska to jedno hasło: liczy się dalszy z dwóch stanów, a na półce stoi ta wersja,
+// w której przeczytałaś więcej (przy równym stanie — czytana później).
+const rankOf = (r) => STATE_RANK[r?.state] || 0;
+function setTwins(a, b) {
+  state.twins.set(a, b);
+  state.twins.set(b, a);
+  for (const [x, y] of [[a, b], [b, a]]) { const r = state.reads.get(x); if (r) r.alt = y; }
+}
+function stateOf(title) {
+  const a = state.reads.get(title), b = state.reads.get(state.twins.get(title));
+  return (rankOf(b) > rankOf(a) ? b : a || b)?.state;
+}
+// Jeden klucz na hasło bez względu na język — do liczenia różnych haseł.
+const oneKey = (t) => { const w = state.twins.get(t); return w && w < t ? w : t; };
+// Kiedy hasło było ostatnio naprawdę czytane (≥ 10 s albo nowy akapit), a nie tylko otwarte po drodze.
+const lastRead = (r) => r.last || r.seenAt || r.at || 0;
+// Uzupełnia dane sprzed v30: rec.last z historii wizyt, pary językowe z tropów.
+function seedReads() {
+  const last = new Map();
+  for (const h of state.history) if (h.p > 0 || h.ms >= COUNT_MS) last.set(h.title, Math.max(last.get(h.title) || 0, h.end || h.at));
+  for (const r of state.reads.values()) {
+    if (!r.last && last.has(r.title)) r.last = last.get(r.title);
+    if (r.alt) setTwins(r.title, r.alt);
+  }
+  for (const T of state.trails) for (const s of T.steps) if (s.alt) setTwins(s.t, s.alt);
+}
+
 function shelves() {
-  const recs = [...state.reads.values()];
-  const reading = recs.filter((r) => r.state === 'seen').sort((a, b) => b.at - a.at);
+  const recs = [...state.reads.values()].filter((r) => {
+    const tw = state.reads.get(state.twins.get(r.title));
+    if (!tw) return true;
+    const d = rankOf(r) - rankOf(tw) || lastRead(r) - lastRead(tw);
+    return d > 0 || (d === 0 && r.title < tw.title);
+  });
+  const reading = recs.filter((r) => r.state === 'seen').sort((a, b) => lastRead(b) - lastRead(a));
   const done = recs.filter((r) => r.state === 'done').sort((a, b) => (b.doneAt || b.at) - (a.doneAt || a.at));
-  const busy = new Set([...reading, ...done].map((r) => r.title));
-  const later = state.saved.filter((t) => !busy.has(t));
+  const later = state.saved.filter((t) => !isKnown(t));
   return { reading, later, done };
 }
 
@@ -492,7 +627,7 @@ function glassLevel(rec, i) {
 }
 
 // Najnowszy trop, w którym jest to hasło (stuknięcie w okładkę wznawia go w tym miejscu).
-const trailWith = (t) => { for (let i = state.trails.length - 1; i >= 0; i--) if (trailTitles(state.trails[i]).includes(t)) return state.trails[i]; return null; };
+const trailWith = (t) => findPlace(t, true)?.F || null;
 
 function shelfLink(title, cls, resumeRead) {
   const a = document.createElement('a');
@@ -642,12 +777,12 @@ function renderHome() {
 
   // Nagłówek: wielka liczba dnia. Gdy dziś nic, liczba tygodnia, a gdy i to zero — wszystkich.
   const hist = state.history;
-  const total = new Set(hist.map((h) => h.title)).size;
+  const total = new Set(hist.map((h) => oneKey(h.title))).size;
   const today = new Date().setHours(0, 0, 0, 0);
   const weekAgo = Date.now() - 7 * 864e5;
-  const uniq = (from) => new Set(hist.filter((h) => h.at >= from).map((h) => h.title)).size;
+  const uniq = (from) => new Set(hist.filter((h) => h.at >= from).map((h) => oneKey(h.title))).size;
   const todayN = uniq(today), weekN = uniq(weekAgo);
-  const realTrails = state.trails.filter((T) => T.steps.length > 1);
+  const realTrails = state.trails.filter((T) => T.steps.length > 1).sort((a, b) => a.end - b.end);
   const trailsToday = realTrails.filter((T) => T.end >= today).length;
   const [num, unit, sub] = todayN
     ? [todayN, `${plural(todayN, 'hasło', 'hasła', 'haseł')} dziś`, trailsToday ? `${trailsToday} ${plural(trailsToday, 'trop', 'tropy', 'tropów')} · ${total} w sumie` : `${total} w sumie`]
@@ -673,7 +808,7 @@ function renderHome() {
     if (tr) cont.dataset.resume = tr.id; else delete cont.dataset.resume;
     if (top) cont.dataset.readResume = t; else delete cont.dataset.readResume;
     cont.querySelector('.next-t').textContent = shy(shownTitle(t));   // długie słowo dzielone łącznikiem jak na półkach (Corres-pondence)
-    const when = top ? top.at : lastOpened(t);
+    const when = top ? lastRead(top) : lastOpened(t);
     cont.querySelector('.next-s').textContent = top
       ? [`${top.read} z ${top.n} akapitów`, ago(when)].join(' · ')
       : [when && ago(when), T.steps.length > 1 && `${T.pos + 1}. krok tropu`].filter(Boolean).join(' · ');
@@ -744,7 +879,7 @@ function renderHome() {
   const recent = [];
   for (let i = hist.length - 1; i >= 0 && recent.length < 10; i--) {
     const t = hist[i].title;
-    if (!seen.has(t)) { seen.add(t); recent.push(t); }
+    if (!seen.has(oneKey(t))) { seen.add(oneKey(t)); recent.push(t); }
   }
   fillList($('#history-list'), recent, 'Historia pojawi się po pierwszym artykule.');
   renderBackup();
@@ -763,7 +898,7 @@ $('#trails-head').addEventListener('click', () => {
    przerywany odcinek = skok z wyszukiwarki, różowa kropka = miejsce, w którym jesteś w tropie.
    Długi trop: pierwsze 5 haseł, „⋯”, ostatnie 9. */
 function stepMark(t) {
-  const st = state.reads.get(t)?.state;
+  const st = stateOf(t);
   return st === 'done' ? 'done' : st === 'seen' ? 'seen' : 'open';
 }
 function trailDots(T) {
@@ -793,6 +928,7 @@ document.addEventListener('click', (e) => {
   const a = e.target.closest('#view-home a, #map-sheet a, #view-highlights a');
   if (!a) return;
   if (a.dataset.resume) state.pendingResume = a.dataset.resume;
+  if (a.dataset.from) state.pendingFrom = a.dataset.from;
   state.pendingReadResume = a.dataset.readResume || null;
   state.pendingHighlight = a.dataset.hl || null;
 });
@@ -803,8 +939,9 @@ $('#hero-search').addEventListener('click', () => toggleSearch(true));
    podręczna, da się je pobrać ponownie). Import łączy plik z danymi w aplikacji, niczego nie
    zastępuje: wczytanie starej kopii nie skasuje nowszej historii. */
 // v1: history, trails, saved, reader, presets. v2: + reads (stan czytania haseł).
-// v3: + highlights (zakreślenia). Import przyjmuje v1–v3.
-const BACKUP_VERSION = 4;              // v4 = te same dane co v3 (magazyn links nie trafia do kopii)
+// v3: + highlights (zakreślenia). v4 = te same dane co v3 (magazyn links nie trafia do kopii).
+// v5: + words (sprawdzane słowa), savedMeta (kiedy i skąd odłożone na później). Import przyjmuje v1–v5.
+const BACKUP_VERSION = 5;
 
 function backupSummary(d) {
   const n = (x) => (Array.isArray(x) ? x.length : 0);
@@ -829,7 +966,7 @@ function backupMsg(text) {
 
 $('#backup-save').addEventListener('click', () => {
   meter.flush();
-  const data = { history: state.history, trails: state.trails, saved: state.saved, reader: state.reader, presets: state.presets, reads: [...state.reads.values()], highlights: state.highlights };
+  const data = { history: state.history, trails: state.trails, saved: state.saved, reader: state.reader, presets: state.presets, reads: [...state.reads.values()], highlights: state.highlights, words: state.words, savedMeta: state.savedMeta };
   const file = { app: 'zakamarki', version: BACKUP_VERSION, exportedAt: new Date().toISOString(), data };
   const blob = new Blob([JSON.stringify(file)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -854,13 +991,15 @@ function mergeRead(a, b) {
   out.state = (STATE_RANK[a.state] || 0) >= (STATE_RANK[b.state] || 0) ? a.state : b.state;
   out.visits = Math.max(a.visits || 0, b.visits || 0);
   out.ms = Math.max(a.ms || 0, b.ms || 0);
+  if (a.last || b.last) out.last = Math.max(a.last || 0, b.last || 0);
+  if (a.alt || b.alt) out.alt = newer.alt || a.alt || b.alt;
   for (const k of ['seenAt', 'doneAt']) { const v = [a[k], b[k]].filter(Number.isFinite); if (v.length) out[k] = Math.min(...v); else delete out[k]; }
   return out;
 }
 
 // Łączenie: historia po (tytuł, czas), tropy po id (wygrywa nowszy), przypięte i presety — suma,
 // stan czytania hasło po haśle (mergeRead).
-function mergeBackup(d) {
+function mergeBackup(d, old = false) { // old = plik sprzed v5
   const key = (h) => h.title + '|' + h.at;
   const hist = new Map(state.history.map((h) => [key(h), h]));
   for (const h of d.history || []) {
@@ -897,10 +1036,18 @@ function mergeBackup(d) {
     const mine = trails.get(T.id);
     if (!mine || (T.end || 0) > (mine.end || 0)) trails.set(T.id, T);
   }
+  if (old) foldVersions(trails.values());
   // Bieżący trop zostaje bieżącym (ostatnim); reszta według czasu ostatniego kroku.
   const cur = curTrail();
   state.trails = [...trails.values()].filter((T) => T !== cur).sort((a, b) => (a.end || 0) - (b.end || 0));
   if (cur) state.trails.push(trails.get(cur.id) || cur);
+
+  // Słowa po id; miejsce odłożenia tylko tam, gdzie go tu jeszcze nie ma.
+  const known = new Set(state.words.map((w) => w.id));
+  const newWords = (Array.isArray(d.words) ? d.words : []).filter((w) => w?.id && typeof w.q === 'string' && !known.has(w.id));
+  state.words = [...state.words, ...newWords].sort((a, b) => a.at - b.at);
+  store.putWords(newWords);
+  state.savedMeta = { ...(d.savedMeta || {}), ...state.savedMeta };
 
   for (const t of d.saved || []) if (typeof t === 'string' && !state.saved.includes(t)) state.saved.push(t);
   for (const p of d.presets || []) if (p?.name && !state.presets.some((x) => x.name === p.name)) state.presets.push(p);
@@ -911,7 +1058,9 @@ function mergeBackup(d) {
   store.set('history', state.history);
   store.set('trails', state.trails);
   store.set('saved', state.saved);
+  store.set('savedMeta', state.savedMeta);
   store.set('presets', state.presets);
+  seedReads();
 }
 const sameAsDefault = (r) => Object.keys(READER_DEFAULT).every((k) => String(r[k]) === String(READER_DEFAULT[k]));
 
@@ -926,7 +1075,7 @@ $('#backup-load').addEventListener('change', async (e) => {
   const when = file.exportedAt ? new Date(file.exportedAt).toLocaleDateString('pl-PL') : '?';
   if (!confirm(`Kopia z ${when}:\n${backupSummary(file.data)}\n\nPołączyć z danymi w aplikacji? Nic nie zostanie usunięte.`)) return;
   const before = state.history.length;
-  mergeBackup(file.data);
+  mergeBackup(file.data, (file.version || 1) < 5);
   renderHome();
   backupMsg(`Wczytano. Nowych wpisów w historii: ${state.history.length - before}.`);
 });
@@ -1092,21 +1241,22 @@ $('#article').addEventListener('click', (e) => {
    temu, to dalej ta sama wizyta: nie dopisujemy nowego wpisu, tylko uzupełniamy stary. */
 const VISIT_GAP = 30 * 60e3;
 
-function updateTrail(title) {
+function updateTrail(title, swap = null) {
   const from = state.pendingFrom, resume = state.pendingResume;
-  const jump = !from && !resume && state.searchFrom && state.searchFrom !== title;
+  const jump = !from && !resume && !swap && state.searchFrom && state.searchFrom !== title;
   state.pendingFrom = state.pendingResume = state.searchFrom = null;
-  applyStep(title, { from, resume, jump: !!jump });
+  applyStep(title, { from, resume, swap, jump: !!jump });
   store.set('trails', state.trails);
 
   const now = Date.now();
   const last = state.history[state.history.length - 1];
-  if (last && last.title === title && !from && !jump && now - (last.end || last.at) < VISIT_GAP) {
+  if (last && last.title === title && !from && !swap && !jump && now - (last.end || last.at) < VISIT_GAP) {
     last.end = now;
     state.visit = { entry: last, fresh: false };
     return;
   }
-  const entry = { title, at: now, from: from || (jump ? state.current : null) };
+  const entry = { title, at: now, from: from || swap || (jump ? state.current : null) };
+  if (swap) entry.l = 1;                 // zmiana wersji językowej, nie link
   if (jump) entry.j = 1;
   state.history.push(entry);
   store.addHistory(entry, state.history);
@@ -1115,23 +1265,33 @@ function updateTrail(title) {
 
 // Trop nad artykułem: kroki przed bieżącym to linki, bieżący wyróżniony, kroki „przed tobą”
 // (gdy cofnęłaś się w tropie) przygaszone; skok z wyszukiwarki ma przerywaną ramkę.
-function renderTrail() {
-  const nav = $('#trail');
+function fillTrail(nav, T) {
   nav.replaceChildren();
-  const T = curTrail();
-  if (!T) return;
   T.steps.forEach((s, i) => {
     const here = i === T.pos;
     const el = document.createElement(here ? 'span' : 'a');
     el.textContent = shownTitle(s.t);
+    el.lang = langOf(s.t);
     if (!here) el.href = hrefFor(s.t);
     if (i > T.pos) el.classList.add('ahead');
     if (s.j) { el.classList.add('jump'); el.title = 'skok z wyszukiwarki'; }
     nav.append(el);
   });
-  $('#map-open').hidden = trailFamily(T).reduce((n, F) => n + F.steps.length, 0) < 2;
-  const cur = nav.children[T.pos];
-  if (cur) cur.scrollIntoView({ inline: 'center', block: 'nearest' });
+  centerTrail(nav);
+}
+// Bieżący krok na środku paska (samo przewinięcie w poziomie; strona zostaje na miejscu).
+function centerTrail(nav) {
+  const cur = nav.querySelector('span');
+  if (cur) nav.scrollLeft += cur.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - cur.offsetWidth) / 2;
+}
+function renderTrail() {
+  const T = curTrail();
+  if (!T) return;
+  fillTrail($('#trail'), T);
+  fillTrail($('#top-trail'), T);
+  const single = familyTree(T).rows < 2;
+  $('#map-open').hidden = single;
+  $('#top-map').hidden = single;
   const prev = T.steps[T.pos - 1];
   const back = $('#back-step');
   back.hidden = !prev;
@@ -1165,7 +1325,7 @@ async function linkTargets(title) {
   return map;
 }
 
-const readState = (t, map) => { const n = normTitle(t); return state.reads.get(map?.get(n) || n)?.state; };
+const readState = (t, map) => { const n = normTitle(t); return stateOf(map?.get(n) || n); };
 
 function paintLinks(map) {
   for (const a of $('#article').querySelectorAll('a.wl')) {
@@ -1189,6 +1349,7 @@ function paintLinks(map) {
 const JUNK = /\((identifier|disambiguation)\)$|^(ISBN|ISSN|Digital object identifier|PubMed|PubMed Central|Bibcode|JSTOR|OCLC|Wayback Machine|Geographic coordinate system|Semantic Scholar|Library of Congress Control Number)$|^\d{1,4}( BC| AD)?$|^\d{1,4}s( BC)?$|^(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}$/;
 const isJunk = (k) => JUNK.test(bareTitle(k));
 const isRead = (k) => { const st = state.reads.get(k)?.state; return st === 'seen' || st === 'done'; };
+const isKnown = (k) => { const st = stateOf(k); return st === 'seen' || st === 'done'; };   // w którymkolwiek języku
 
 const links = {
   mem: new Map(),                        // hasło → {title, out, src, at}
@@ -1297,7 +1458,7 @@ function familyOf() {
   const fam = new Map();
   for (const T of [...state.trails].sort((a, b) => a.start - b.start)) {
     const r = root(T);
-    for (const s of T.steps) if (!fam.has(s.t)) fam.set(s.t, r);
+    for (const s of T.steps) for (const t of [s.t, s.alt]) if (t && !fam.has(t)) fam.set(t, r);
   }
   return fam;
 }
@@ -1332,13 +1493,13 @@ async function computeNodes() {
   const sources = [...state.reads.values()].filter((r) => isRead(r.title) && links.mem.has(r.title));
   const count = new Map();
   for (const r of sources) for (const t of links.mem.get(r.title).out) count.set(t, (count.get(t) || 0) + 1);
-  try { await resolveTitles([...count].filter(([t, n]) => n >= 2 && !isRead(t)).map(([t]) => t).slice(0, 600)); } catch { /* bez internetu: bez wyrównania */ }
+  try { await resolveTitles([...count].filter(([t, n]) => n >= 2 && !isKnown(t)).map(([t]) => t).slice(0, 600)); } catch { /* bez internetu: bez wyrównania */ }
   const agg = new Map();
   for (const r of sources) {
     const root = fam.get(r.title) || null;
     const fid = root ? root.id : 'solo:' + r.title;
     for (const t0 of new Set(links.mem.get(r.title).out.map(canon))) {
-      if (isRead(t0) || t0 === r.title) continue;
+      if (isKnown(t0) || t0 === r.title) continue;
       if (!agg.has(t0)) agg.set(t0, { t: t0, src: new Map(), hl: 0 });
       const x = agg.get(t0);
       if (!x.src.has(fid)) x.src.set(fid, { root, titles: [] });
@@ -1360,10 +1521,10 @@ async function computeNodes() {
 // Trop: {path, items: [{t, from: [wcześniejsze kroki, które tu linkują], to: [kroki, do których linkuje], score}]}.
 const tropCache = new Map();
 async function computeTrop(T) {
-  const all = [...new Set(T.steps.slice(0, T.pos + 1).map((s) => s.t))];
-  const last = all[all.length - 1];
+  const last = T.steps[T.pos].t;
   const lang = langOf(last);
-  const path = all.filter((t) => langOf(t) === lang).slice(-50);
+  // Kroki w języku bieżącego hasła; krok czytany w drugim języku liczy się przez swoją parę.
+  const path = [...new Set(T.steps.slice(0, T.pos + 1).map((s) => [s.t, s.alt].find((t) => t && langOf(t) === lang)).filter(Boolean))].slice(-50);
   const key = path.join('|');
   if (tropCache.has(key)) return tropCache.get(key);
   const outLast = await links.of(last);
@@ -1371,7 +1532,7 @@ async function computeTrop(T) {
   const earlier = path.slice(0, -1);
   for (const t of earlier) await links.of(t);
   const inPath = new Set(path);
-  const items = [...outLast].filter((c) => !inPath.has(c) && !isRead(c))
+  const items = [...outLast].filter((c) => !inPath.has(c) && !isKnown(c))
     .map((c, i) => ({ t: c, i, from: earlier.filter((s) => links.set(s)?.has(c)), to: [] }));
   // Do których kroków tropu linkuje kandydat: prop=links z filtrem pltitles, 50 kandydatów na zapytanie.
   const byTitle = new Map(items.map((x) => [bareTitle(x.t), x]));
@@ -1479,7 +1640,7 @@ async function renderTrop(title, token) {
   if (!T || T.steps[T.pos]?.t !== title) return;
   let r;
   try { r = await computeTrop(T); } catch { return; }
-  const items = r.items.filter((x) => !isRead(x.t)).slice(0, 3);
+  const items = r.items.filter((x) => !isKnown(x.t)).slice(0, 3);
   if (token !== openToken || !items.length) return;
   await loadThumbs(items.map((x) => x.t));
   if (token !== openToken) return;
@@ -1579,20 +1740,47 @@ function familyTree(T) {
   const fam = trailFamily(T).sort((a, b) => a.start - b.start);
   for (const F of fam) {
     F.steps.forEach((s, i) => {
-      if (nodes.has(s.t)) return;
-      const parent = i ? nodes.get(F.steps[i - 1].t) : null;
+      if (nodes.has(s.t) || nodes.has(s.alt)) return;
+      const prev = F.steps[i - 1];
+      const parent = prev ? nodes.get(prev.t) || nodes.get(prev.alt) || null : null;
       const n = { t: s.t, j: !!s.j, trail: F, kids: [], parent };
       nodes.set(s.t, n);
+      if (s.alt) nodes.set(s.alt, n);
       (parent ? parent.kids : roots).push(n);
     });
   }
-  return { nodes, roots };
+  // Odłożone na później z tego tropu, jeszcze nieotwarte: stoją pod hasłem, w którym je odłożyłaś.
+  const ids = new Set(fam.map((F) => F.id));
+  for (const t of [...state.saved].reverse()) {
+    const m = state.savedMeta[t], parent = m?.from && nodes.get(m.from);
+    if (!parent || !ids.has(m.trail) || nodes.has(t) || isKnown(t)) continue;
+    const n = { t, plan: true, trail: parent.trail, kids: [], parent };
+    nodes.set(t, n);
+    parent.kids.push(n);
+  }
+  return { nodes, roots, rows: new Set(nodes.values()).size };
+}
+
+/* Na później z zapisem, kiedy i skąd: z karty linku — hasło, w którym link stał; z czytnika — samo hasło
+   jest już krokiem tropu, więc wystarczy trop. */
+function toggleSaved(t, from = null) {
+  if (state.saved.includes(t)) {
+    state.saved = state.saved.filter((x) => x !== t);
+    delete state.savedMeta[t];
+  } else {
+    state.saved = [t, ...state.saved];
+    const m = { at: Date.now(), trail: curTrail()?.id || null };
+    if (from && from !== t) m.from = from;
+    state.savedMeta[t] = m;
+  }
+  store.set('saved', state.saved);
+  store.set('savedMeta', state.savedMeta);
 }
 
 function renderMap() {
   const T = curTrail();
   if (!T) return;
-  const { nodes, roots } = familyTree(T);
+  const { roots } = familyTree(T);
   const here = T.steps[T.pos].t;
   const ahead = new Set(T.steps.slice(T.pos + 1).map((s) => s.t).filter((t) => !T.steps.slice(0, T.pos + 1).some((s) => s.t === t)));
 
@@ -1622,12 +1810,13 @@ function renderMap() {
   list.className = 'map-rows';
   for (const n of rows) {
     const a = document.createElement('a');
-    a.className = 'map-row' + (n.t === here ? ' now' : '') + (ahead.has(n.t) ? ' ahead' : '');
+    a.className = 'map-row' + (n.t === here ? ' now' : '') + (ahead.has(n.t) ? ' ahead' : '') + (n.plan ? ' plan' : '');
     a.style.paddingLeft = (markX(n) - 6) + 'px';
     a.href = hrefFor(n.t);
-    if (n.trail !== T) a.dataset.resume = n.trail.id;
+    if (n.plan) a.dataset.from = n.parent.t;
+    else if (n.trail !== T) a.dataset.resume = n.trail.id;
     const mk = document.createElement('i');
-    mk.className = 'mk ' + stepMark(n.t);
+    mk.className = 'mk ' + (n.plan ? 'plan' : stepMark(n.t));
     const nm = document.createElement('span');
     nm.className = 'nm';
     nm.lang = langOf(n.t);
@@ -1636,7 +1825,17 @@ function renderMap() {
     if (n.j) { const j = document.createElement('span'); j.className = 'jmp'; j.textContent = 'skok'; a.append(j); }
     const rec = state.reads.get(n.t);
     if (rec?.n && rec.state !== 'open') { const m = document.createElement('span'); m.className = 'meta'; m.textContent = `${rec.read}/${rec.n}`; a.append(m); }
-    list.append(a);
+    else if (state.saved.includes(n.t) && !isKnown(n.t)) a.append(node('span', 'meta', 'na później'));
+    // × zdejmuje hasło z tropu (odłożone — z Na później); bieżące zostaje.
+    const line = node('div', 'map-line');
+    const x = node('button', 'map-x', '×');
+    x.type = 'button';
+    x.disabled = n.t === here;
+    x.dataset.t = n.t;
+    if (n.plan) x.dataset.plan = '1';
+    x.setAttribute('aria-label', (n.plan ? 'Zdejmij z Na później: ' : 'Usuń z tropu: ') + shownTitle(n.t));
+    line.append(a, x);
+    list.append(line);
   }
   const wrap = document.createElement('div');
   wrap.className = 'map-wrap';
@@ -1645,15 +1844,49 @@ function renderMap() {
   // Bieżące hasło widoczne w arkuszu, nawet przy długim drzewie.
   requestAnimationFrame(() => list.querySelector('.now')?.scrollIntoView({ block: 'nearest' }));
 
-  const n = nodes.size;
+  const n = rows.filter((r) => !r.plan).length, plans = rows.length - n;
   const jumps = rows.filter((r) => r.j).length;
-  const forks = rows.filter((r) => r.kids.length > 1).length;
+  const forks = rows.filter((r) => r.kids.filter((k) => !k.plan).length > 1).length;
   $('#map-count').textContent = [`${n} ${plural(n, 'hasło', 'hasła', 'haseł')}`,
     forks && `${forks} ${plural(forks, 'rozwidlenie', 'rozwidlenia', 'rozwidleń')}`,
-    jumps && `${jumps} ${plural(jumps, 'skok', 'skoki', 'skoków')}`].filter(Boolean).join(' · ');
+    jumps && `${jumps} ${plural(jumps, 'skok', 'skoki', 'skoków')}`,
+    plans && `${plans} na później`].filter(Boolean).join(' · ');
+  $('#map-count').hidden = !!mapUndo;
+  $('#map-undo').hidden = !mapUndo;
+  if (mapUndo) $('#map-undo').textContent = '↶ ' + shownTitle(mapUndo.title);
 }
 
+// Porządkowanie tropu: × usuwa, przycisk „↶ hasło” w nagłówku mapy cofa ostatnie usunięcie (do zamknięcia mapy).
+let mapUndo = null;
+function saveTrailEdit() {
+  store.set('trails', state.trails);
+  store.set('saved', state.saved);
+  store.set('savedMeta', state.savedMeta);
+  renderTrail();
+  renderPin();
+  renderMap();
+}
+$('#map-body').addEventListener('click', (e) => {
+  const x = e.target.closest('.map-x');
+  if (!x) return;
+  const title = x.dataset.t;
+  mapUndo = { title, data: structuredClone({ trails: state.trails, saved: state.saved, savedMeta: state.savedMeta }), hl: new Map(state.highlights.map((h) => [h.id, h.trail])) };
+  if (x.dataset.plan) toggleSaved(title);
+  else removeFromTrail(curTrail(), title);
+  saveTrailEdit();
+});
+$('#map-undo').addEventListener('click', () => {
+  if (!mapUndo) return;
+  Object.assign(state, mapUndo.data);
+  const back = state.highlights.filter((h) => mapUndo.hl.has(h.id) && mapUndo.hl.get(h.id) !== h.trail);
+  for (const h of back) h.trail = mapUndo.hl.get(h.id);
+  if (back.length) store.putHighlights(back);
+  mapUndo = null;
+  saveTrailEdit();
+});
+
 function toggleMap(open) {
+  mapUndo = null;
   $('#map-sheet').hidden = !open;
   $('#map-catcher').hidden = !open;
   $('#map-open').setAttribute('aria-expanded', String(open));
@@ -1801,8 +2034,7 @@ $('#peek-go').addEventListener('click', () => { state.pendingFrom = state.curren
 $('#peek-later').addEventListener('click', () => {
   const t = peek.title;
   if (!t) return;
-  state.saved = state.saved.includes(t) ? state.saved.filter((x) => x !== t) : [t, ...state.saved];
-  store.set('saved', state.saved);
+  toggleSaved(t, state.current);
   renderPeekLater();
   renderPin();
 });
@@ -1813,13 +2045,13 @@ function renderPin() {
   const btn = $('#pin');
   btn.setAttribute('aria-pressed', String(pinned));
   btn.textContent = pinned ? '✓ Na później' : 'Na później';
+  $('#top-pin').setAttribute('aria-pressed', String(pinned));
 }
 
 $('#pin').addEventListener('click', () => {
   const t = state.current;
   if (!t) return;
-  state.saved = state.saved.includes(t) ? state.saved.filter((x) => x !== t) : [t, ...state.saved];
-  store.set('saved', state.saved);
+  toggleSaved(t);
   renderPin();
 });
 
@@ -1830,7 +2062,8 @@ async function openArticle(requested) {
   const resumeRead = state.pendingReadResume;
   const viaLink = !!state.pendingFrom;   // link w treści hasła (updateTrail zeruje to dopiero po wczytaniu)
   const goHighlight = state.pendingHighlight;
-  state.pendingReadResume = state.pendingHighlight = null;
+  const swap = state.pendingSwap?.to === requested ? state.pendingSwap.from : null;
+  state.pendingReadResume = state.pendingHighlight = state.pendingSwap = null;
   const lang = langOf(requested);
   show('reader');
   const status = $('#status');
@@ -1856,7 +2089,7 @@ async function openArticle(requested) {
     if (data.error) throw new Error(data.error.info || 'Nie ma takiego hasła.');
     const p = data.parse;
     const title = keyFor(lang, p.title);
-    updateTrail(title);       // przed zmianą state.current: skok pamięta hasło, z którego wyszukiwano
+    updateTrail(title, swap); // przed zmianą state.current: skok pamięta hasło, z którego wyszukiwano
     state.current = title;
 
     const tmp = document.createElement('div');
@@ -1889,6 +2122,7 @@ async function openArticle(requested) {
     const resumeHere = resumeRead === requested || resumeRead === title;
     const spot = state.reads.get(title)?.spot;
     meter.start(title, resumeHere && !goHighlight);
+    if ($('#lang').dataset.to) setTwins(title, $('#lang').dataset.to);
     const mark = goHighlight && article.querySelector(`mark[data-hl="${goHighlight}"]`);
     if (mark) { meter.jumpTo(mark, 120, false); mark.classList.add('flash'); }
     else if (!resumeHere && spot && (!viaLink || Date.now() - spot.at < VISIT_GAP)) meter.restore(spot);
@@ -1906,7 +2140,8 @@ async function openArticle(requested) {
 }
 
 /* Chip języka obok „Aa”: w angielskim haśle „PL” (gdy jest polski odpowiednik), w polskim —
-   wciśnięty „PL”; stuknięcie przechodzi do odpowiednika jako zwykły krok tropu. */
+   wciśnięty „PL”. To to samo hasło, więc krok w tropie zostaje ten sam (zmienia się jego wersja),
+   a adres jest podmieniany, nie dokładany: „wstecz” prowadzi do poprzedniego hasła, nie do drugiej wersji. */
 function renderLangChip(lang, langlinks) {
   const other = lang === 'pl' ? WIKI_LANG : 'pl';
   const ll = langlinks.find((l) => l.lang === other);
@@ -1915,12 +2150,15 @@ function renderLangChip(lang, langlinks) {
   b.setAttribute('aria-pressed', String(lang === 'pl'));
   b.setAttribute('aria-label', lang === 'pl' ? 'Wróć do wersji angielskiej' : 'Polska wersja hasła');
   b.dataset.to = ll ? keyFor(other, ll.title) : '';
+  const top = $('#top-lang');            // ten sam chip w pasku przy przewijaniu w górę
+  top.hidden = b.hidden;
+  for (const k of ['aria-pressed', 'aria-label']) top.setAttribute(k, b.getAttribute(k));
 }
 $('#lang').addEventListener('click', () => {
   const to = $('#lang').dataset.to;
   if (!to) return;
-  state.pendingFrom = state.current;
-  location.hash = hrefFor(to);
+  state.pendingSwap = { from: state.current, to };
+  location.replace(hrefFor(to));
 });
 
 /* ——— zakreślenia (etap 3b) ———
@@ -2070,6 +2308,7 @@ function translateButton(phrase) {
     b.disabled = true;
     b.textContent = 'Tłumaczę…';
     const r = await translate(phrase);
+    logWord({ kind: /\s/.test(phrase) ? 'phrase' : 'word', q: phrase.slice(0, 300), src: r ? (r.src === 'MyMemory' ? 'mymemory' : 'google') : null, ...(r && { pl: r.t.slice(0, 300) }) });
     if (ask !== sel.ask) return;
     const more = $('#sb-more');
     if (r) {
@@ -2177,6 +2416,25 @@ async function lookup(word) {
   return out;
 }
 
+/* Zapis sprawdzanych słów i fraz (statystyka „sprawdzane słowa”, od v30): {id, at, kind: word|phrase, q,
+   base?, pl?, src, title}. Fraza zapisuje się po stuknięciu „Tłumacz”. Słowo — dopiero gdy znaczenie
+   było na ekranie 2 s: każde zakreślanie zaczyna się od zaznaczenia jednego słowa, a to nie sprawdzanie. */
+const WORD_SHOWN_MS = 2000;
+function logWord(rec) {
+  const now = Date.now();
+  const last = state.words[state.words.length - 1];
+  if (last && last.q === rec.q && last.title === state.current && now - last.at < VISIT_GAP) return;
+  const w = { id: 'w' + now.toString(36) + Math.random().toString(36).slice(2, 6), at: now, title: state.current, ...rec };
+  state.words.push(w);
+  store.putWords([w]);
+}
+function logWordSoon(word, ask, d) {
+  setTimeout(() => {
+    if (ask !== sel.ask || sel.text.replace(/’/g, "'") !== word || $('#selbar').hidden) return;
+    logWord({ kind: 'word', q: word, src: d ? 'wikt' : null, ...(d && { base: d.word, pl: d.groups.flatMap((g) => g.items).slice(0, 3).join(' · ').slice(0, 200) }) });
+  }, WORD_SHOWN_MS);
+}
+
 async function showDict(word, ask) {
   const more = $('#sb-more');
   more.replaceChildren(node('p', 'sb-note', 'Szukam w Wikisłowniku…'));
@@ -2184,6 +2442,7 @@ async function showDict(word, ask) {
   let d = null;
   try { d = await lookup(word); } catch {}
   if (ask !== sel.ask) return;
+  logWordSoon(word, ask, d);
   if (!d) {
     more.replaceChildren(node('p', 'sb-note', 'Tego słowa nie ma w Wikisłowniku.'), translateButton(word));
     return;
@@ -2352,6 +2611,7 @@ $('#hl-filter').addEventListener('click', (e) => {
 const READ_MS = 2000;
 const IDLE_MS = 3 * 60e3;                // po 3 min bez dotyku i przewijania nie liczymy czasu wizyty
 const STOP_SECTIONS = /^(see also|references|notes|footnotes|citations|sources|bibliography|further reading|external links|notes and references|references and notes|works cited|explanatory notes|general and cited references)$/i;
+const COUNT_MS = 10e3;                   // tyle aktywnego czytania robi z otwarcia czytanie
 const NOT_TEXT = 'table, .infobox-wrap, figure, .gallery, .reflist, .references, .mw-references-wrap, .refbegin, .hatnote, .thumb, .toc, .sidebar, .noprint';
 
 // Skrót tekstu akapitu (FNV-1a, 32 bity) — 6–7 znaków zamiast całego akapitu.
@@ -2399,7 +2659,7 @@ const meter = {
     const m = {
       title, units, rec, visit: state.visit?.entry || null,
       byEl: new Map(units.map((u) => [u.el, u])),
-      seen: new Set(rec.seen), dwell: new Map(), inView: new Set(), last: performance.now(), t0: performance.now()
+      seen: new Set(rec.seen), dwell: new Map(), inView: new Set(), last: performance.now(), t0: performance.now(), active: 0, counted: false
     };
     this.m = m;
     this.stats();
@@ -2447,6 +2707,22 @@ const meter = {
     else window.scrollTo(0, spot.y || 0);
   },
 
+  // Po 10 s aktywnego czytania (albo po nowym akapicie) wizyta liczy się jako czytanie: hasło idzie na górę
+  // półki, a trop dostaje dzisiejszą datę. Hasła mijane przy „wstecz” zostają tam, gdzie były.
+  countAsRead() {
+    const m = this.m;
+    m.rec.last = Date.now();
+    if (m.counted) return;
+    m.counted = true;
+    this.touchTrail();
+  },
+  touchTrail() {
+    const T = curTrail();
+    if (!T || !isStep(T.steps[T.pos], this.m.title)) return;
+    T.end = Date.now();
+    store.set('trails', state.trails);
+  },
+
   tick() {
     const m = this.m;
     if (!m) return;
@@ -2457,6 +2733,8 @@ const meter = {
     if (Date.now() - this.lastInput < IDLE_MS) {
       m.rec.ms = (m.rec.ms || 0) + dt;
       if (m.visit) { m.visit.ms = (m.visit.ms || 0) + dt; m.visit.end = Date.now(); }
+      m.active += dt;
+      if (m.active >= COUNT_MS) this.countAsRead();
       m.dirty = true;
     }
     const top = $('.bar').offsetHeight, vh = innerHeight;
@@ -2481,6 +2759,7 @@ const meter = {
     m.seen.add(u.hash);
     m.rec.seen.push(u.hash);
     if (m.visit) m.visit.p = (m.visit.p || 0) + 1;
+    this.countAsRead();
     this.stats();
     m.dirty = true;
     clearTimeout(this.saveTimer);
@@ -2516,6 +2795,7 @@ const meter = {
     const m = this.m;
     if (!m) return;
     this.flush();
+    if (m.counted) this.touchTrail();
     m.io.disconnect();
     clearInterval(m.timer);
     document.querySelectorAll('#article .resume').forEach((el) => el.classList.remove('resume'));
@@ -2544,7 +2824,18 @@ window.addEventListener('scroll', () => {
    Przewijanie w górę rozwija je w pigułkę z nazwą poprzedniego kroku i pokazuje „↑”;
    czytanie w dół zwija z powrotem do kółka. */
 let floatY = 0;
-function hideFloat() { $('#float').hidden = true; $('#float').classList.remove('up'); }
+function hideFloat() { $('#float').hidden = true; $('#float').classList.remove('up'); $('#topline').hidden = true; }
+// Pasek z tropem, PL, Aa i Na później pod nagłówkiem: po lekkim przewinięciu w górę, gdy te z góry hasła są poza ekranem.
+function toggleTopline(up) {
+  const show = up && $('.reader-tools').getBoundingClientRect().bottom < $('.bar').offsetHeight;
+  if ($('#topline').hidden === !show) return;
+  $('#topline').hidden = !show;
+  if (show) centerTrail($('#top-trail'));
+}
+$('#top-map').addEventListener('click', () => toggleMap(true));
+$('#top-lang').addEventListener('click', () => $('#lang').click());
+$('#top-aa').addEventListener('click', () => $('#aa').click());
+$('#top-pin').addEventListener('click', () => $('#pin').click());
 window.addEventListener('scroll', () => {
   if ($('#view-reader').hidden) return;
   const y = scrollY, dy = y - floatY;
@@ -2553,6 +2844,7 @@ window.addEventListener('scroll', () => {
   const f = $('#float');
   f.hidden = y < 300;
   f.classList.toggle('up', dy < 0);
+  toggleTopline(dy < 0);
 }, { passive: true });
 $('#to-top').addEventListener('click', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); hideFloat(); });
 
@@ -2810,7 +3102,16 @@ store.ready.then(() => {
   state.presets = store.get('presets', []);
   state.reads = new Map(store.get('reads', []).filter((r) => r?.title).map((r) => [r.title, r]));
   state.highlights = store.get('highlights', []).filter((h) => h?.id && h.title).sort((a, b) => a.at - b.at);
+  state.words = store.get('words', []).filter((w) => w?.id).sort((a, b) => a.at - b.at);
+  state.savedMeta = store.get('savedMeta', {});
   state.trails = loadTrails();
+  // Raz, przy pierwszym uruchomieniu v30. Później nie wolno: po usunięciu hasła z tropu obok siebie mogą
+  // stanąć dwa różne hasła w różnych językach i zostałyby błędnie sklejone.
+  if (!store.get('versionsFolded', false)) {
+    if (foldVersions(state.trails)) store.set('trails', state.trails);
+    store.set('versionsFolded', true);
+  }
+  seedReads();
   applyReader();
   window.addEventListener('hashchange', route);
   route();
