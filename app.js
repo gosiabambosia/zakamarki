@@ -526,8 +526,8 @@ async function loadThumbs(titles) {
 }
 
 /* ——— półki: Czytam · Na później · Przeczytane ———
-   Stan hasła wynika z pomiaru akapitów (state.reads): przejrzane = co najmniej 15% akapitów,
-   doczytane = co najmniej 75%. „Na później” to ręczna lista (state.saved); hasło, które zaczniesz
+   Stan hasła wynika z pomiaru akapitów (state.reads): seen (Czytam) = co najmniej 15% akapitów,
+   done (Przeczytane) = co najmniej 75%. „Na później” to ręczna lista (state.saved); hasło, które zaczniesz
    czytać, przechodzi z niej na półkę Czytam, a potem do Przeczytanych (z listy nie znika, więc
    przycisk w czytniku dalej jest wciśnięty). Hasła tylko otwarte nie trafiają na żadną półkę. */
 const SEEN_AT = 0.15, DONE_AT = 0.75;
@@ -894,13 +894,16 @@ $('#trails-head').addEventListener('click', () => {
 });
 
 /* Kreska tropu (minimapa M3): pod każdym tropem rząd kropek, jedna na hasło, w znakach stanu
-   jak przy linkach (pusty krążek = przejrzane, pełny = doczytane, mała kropka = tylko otwarte);
+   jak przy linkach (pusty krążek = Czytam, pełny = Przeczytane, mała kropka = tylko otwarte,
+   musztardowy kwadrat = czeka na półce Na później — także wtedy, gdy hasło było już otwarte);
    przerywany odcinek = skok z wyszukiwarki, różowa kropka = miejsce, w którym jesteś w tropie.
    Długi trop: pierwsze 5 haseł, „⋯”, ostatnie 9. */
+const isLater = (t) => !isKnown(t) && (state.saved.includes(t) || state.saved.includes(state.twins.get(t)));
 function stepMark(t) {
   const st = stateOf(t);
-  return st === 'done' ? 'done' : st === 'seen' ? 'seen' : 'open';
+  return st === 'done' ? 'done' : st === 'seen' ? 'seen' : isLater(t) ? 'plan' : 'open';
 }
+const MARK_NAMES = { open: 'otwarte', seen: 'Czytam', done: 'Przeczytane', plan: 'Na później' };   // te same słowa co na półkach
 function trailDots(T) {
   const box = document.createElement('span');
   box.className = 'dots';
@@ -1801,7 +1804,8 @@ function renderMap() {
     if (!n.parent) continue;
     const px = markX(n.parent), py = y(n.parent) + 8, cy = y(n), cx = markX(n) - 9;
     const p = document.createElementNS(ns, 'path');
-    p.setAttribute('d', `M${px} ${py} V${cy - 6} Q${px} ${cy} ${px + 6} ${cy} H${cx}`);
+    // Na największym wcięciu dziecko stoi równo pod rodzicem — wtedy prosta kreska do znaku, nie przez niego.
+    p.setAttribute('d', cx > px ? `M${px} ${py} V${cy - 6} Q${px} ${cy} ${px + 6} ${cy} H${cx}` : `M${px} ${py} V${cy - 8}`);
     p.setAttribute('class', 'ml' + (n.j ? ' j' : ''));
     svg.append(p);
   }
@@ -1816,7 +1820,10 @@ function renderMap() {
     if (n.plan) a.dataset.from = n.parent.t;
     else if (n.trail !== T) a.dataset.resume = n.trail.id;
     const mk = document.createElement('i');
-    mk.className = 'mk ' + (n.plan ? 'plan' : stepMark(n.t));
+    const mark = n.plan ? 'plan' : stepMark(n.t);
+    mk.className = 'mk ' + mark;
+    mk.setAttribute('role', 'img');
+    mk.setAttribute('aria-label', MARK_NAMES[mark]);
     const nm = document.createElement('span');
     nm.className = 'nm';
     nm.lang = langOf(n.t);
@@ -1825,7 +1832,6 @@ function renderMap() {
     if (n.j) { const j = document.createElement('span'); j.className = 'jmp'; j.textContent = 'skok'; a.append(j); }
     const rec = state.reads.get(n.t);
     if (rec?.n && rec.state !== 'open') { const m = document.createElement('span'); m.className = 'meta'; m.textContent = `${rec.read}/${rec.n}`; a.append(m); }
-    else if (state.saved.includes(n.t) && !isKnown(n.t)) a.append(node('span', 'meta', 'na później'));
     // × zdejmuje hasło z tropu (odłożone — z Na później); bieżące zostaje.
     const line = node('div', 'map-line');
     const x = node('button', 'map-x', '×');
@@ -2168,7 +2174,7 @@ $('#lang').addEventListener('click', () => {
    samego fragmentu najbliżej dawnego miejsca (pos). Pozycja w tekście = długość tekstu od
    początku artykułu (Range.toString), czyli ta sama miara co textContent.
    Kolory 1–5 (paleta „Lampy”): grupowanie ręczne, jednym stuknięciem, bez słów. */
-const HL_NAMES = ['', 'morska zieleń', 'niebieski', 'morela', 'wrzos', 'cytryna'];
+const HL_NAMES = ['', 'chaber', 'róż', 'łosoś', 'morela', 'szałwia'];
 const HL_CTX = 32;
 
 function textPos(root, node, offset) {
@@ -3128,9 +3134,9 @@ function heatTile() {
   const rows = [...weeks].slice(-HEAT_ROWS);
   const sum = (a) => a.reduce((x, y) => x + y, 0);
   const level = (m) => (m < .5 ? 0 : 1 + HEAT_STEPS.filter((t) => m >= t).length);
-  const range = (w) => { const e = new Date(addDays(w, 6)); return `${new Date(w).getDate()}–${e.getDate()} ${MONTHS[e.getMonth()]}`; };
+  const range = (w) => { const s = new Date(w), e = new Date(addDays(w, 6)); return `${s.getDate()}${s.getMonth() === e.getMonth() ? '' : ' ' + MONTHS[s.getMonth()]}–${e.getDate()} ${MONTHS[e.getMonth()]}`; };
 
-  const X0 = 74, CW = (303 - X0 - 34) / 8, H = 24, GAP = 4, TOP = 22;
+  const X0 = 80, CW = (303 - X0 - 34) / 8, H = 24, GAP = 4, TOP = 22;
   const scaleY = TOP + rows.length * (H + GAP) + 14, SW = (8 * CW - 4) / 4;
   const svg = svgEl('svg', { viewBox: `0 0 303 ${scaleY + 26}`, class: 'st-svg' });
   const text = (x, y, t, cls, anchor) => { svgEl('text', { x, y, class: cls, ...(anchor && { 'text-anchor': anchor }) }, svg).textContent = t; };

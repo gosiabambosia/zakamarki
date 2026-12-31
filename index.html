@@ -206,10 +206,13 @@
   <div id="map-catcher" class="sheet-catcher" hidden></div>
   <section id="map-sheet" class="sheet map-sheet" role="dialog" aria-label="Mapa tropu" hidden>
     <div class="sheet-inner">
-      <div class="sheet-grip" aria-hidden="true"></div>
-      <div class="map-head"><h2>Trop</h2><span id="map-count" class="sec-count"></span><button id="map-undo" class="map-undo" type="button" aria-label="Cofnij usunięcie" hidden></button></div>
+      <!-- Nagłówek i legenda przyklejone u góry: znaki czyta się razem z drzewem, bez przewijania na dół. -->
+      <div class="map-top">
+        <div class="sheet-grip" aria-hidden="true"></div>
+        <div class="map-head"><h2>Trop</h2><span id="map-count" class="sec-count"></span><button id="map-undo" class="map-undo" type="button" aria-label="Cofnij usunięcie" hidden></button></div>
+        <div class="map-leg" aria-hidden="true"><span><i class="o"></i>otwarte</span><span><i></i>Czytam</span><span><i class="d"></i>Przeczytane</span><span><i class="p"></i>Na później</span></div>
+      </div>
       <div id="map-body"></div>
-      <div class="map-leg" aria-hidden="true"><span><i></i>przejrzane</span><span><i class="d"></i>doczytane</span><span><i class="o"></i>otwarte</span><span><i class="p"></i>na później</span><span><svg width="22" height="4"><path d="M0 2H22" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></svg>skok</span></div>
     </div>
   </section>
 
@@ -247,11 +250,11 @@
   <!-- Pasek zaznaczenia (Z1): kolory zakreślacza, słownik dla słowa, tłumacz dla frazy. -->
   <div id="selbar" class="selbar" role="toolbar" aria-label="Zakreślenie" hidden>
     <div class="sb-row">
-      <button class="hc c1" data-c="1" type="button" aria-label="Zakreśl: morska zieleń"></button>
-      <button class="hc c2" data-c="2" type="button" aria-label="Zakreśl: niebieski"></button>
-      <button class="hc c3" data-c="3" type="button" aria-label="Zakreśl: morela"></button>
-      <button class="hc c4" data-c="4" type="button" aria-label="Zakreśl: wrzos"></button>
-      <button class="hc c5" data-c="5" type="button" aria-label="Zakreśl: cytryna"></button>
+      <button class="hc c1" data-c="1" type="button" aria-label="Zakreśl: chaber"></button>
+      <button class="hc c2" data-c="2" type="button" aria-label="Zakreśl: róż"></button>
+      <button class="hc c3" data-c="3" type="button" aria-label="Zakreśl: łosoś"></button>
+      <button class="hc c4" data-c="4" type="button" aria-label="Zakreśl: morela"></button>
+      <button class="hc c5" data-c="5" type="button" aria-label="Zakreśl: szałwia"></button>
       <button id="sb-del" class="sb-round sb-del" type="button" aria-label="Usuń zakreślenie" hidden>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 7h14M10 4h4M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
@@ -269,7 +272,7 @@
       <svg viewBox="2 3.8 19.5 16" width="26" height="26" aria-hidden="true"><path d="M3 15.2a4.1 4.1 0 1 0 8.2 0a4.1 4.1 0 0 0-3.4-4.04C8.3 9 9.5 7.4 11.2 6.3L10.1 4.7C6 6.5 3 10.2 3 15.2Z" fill="currentColor"/><path transform="translate(9.2 0)" d="M3 15.2a4.1 4.1 0 1 0 8.2 0a4.1 4.1 0 0 0-3.4-4.04C8.3 9 9.5 7.4 11.2 6.3L10.1 4.7C6 6.5 3 10.2 3 15.2Z" fill="currentColor"/></svg>
     </a>
     <a href="#/wezly" data-v="nodes" aria-label="Węzły">
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="8.4" cy="12" r="6.6"/><circle cx="15.6" cy="12" r="6.6"/></g><path d="M12 6.47A6.6 6.6 0 0 1 12 17.53A6.6 6.6 0 0 1 12 6.47Z" fill="currentColor"/></svg>
+      <svg viewBox="-1.6 -1.9 82.2 100.3" width="24" height="29" aria-hidden="true"><path d="M42.8 1.8C44.5 28.8 56.1 43.4 77.6 45.5Q80.5 48.2 77.6 50.9C56.1 53.0 44.5 67.6 42.8 94.6Q39.5 98.2 36.3 94.6C34.5 67.6 22.9 53.0 1.5 50.9Q-1.5 48.2 1.5 45.5C22.9 43.4 34.5 28.8 36.3 1.8Q39.5-1.8 42.8 1.8Z" fill="currentColor"/></svg>
     </a>
     <a href="#/statystyki" data-v="stats" aria-label="Statystyki">
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3.5 13H7.5V20H3.5zM10 8.5H14V20H10zM16.5 4H20.5V20H16.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>

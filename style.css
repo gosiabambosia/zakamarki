@@ -1,9 +1,9 @@
 /* Zakamarki — etap 3.
    Dwie niezależne warstwy kolorów:
-   1. PALETA APLIKACJI „Wnętrze o zachodzie” (nagłówek, trop, przyciski, panel, ekran startowy) —
+   1. PALETA APLIKACJI (nagłówek, trop, przyciski, panel, ekran startowy) —
       zmienne --bg, --surface, --fg, --muted, --rule, --accent i kolory akcentów --pop-*. Wersja dzienna
-      albo nocna („Wnętrze nocą”) według html[data-scheme], które app.js ustawia zgodnie z jasnością tła
-      czytnika. Kierunek: ciepły beż, akcenty postarzone (przygaszone brązem), kobaltowe liczby.
+      albo nocna (granat) według html[data-scheme], które app.js ustawia zgodnie z jasnością tła
+      czytnika. Kremowe tło, granatowy tusz, kobaltowe liczby (docs/STYL.md).
    2. TŁO CZYTNIKA (html[data-page]) — tylko kartka z tekstem: --page, --text, --page-*.
       Dobrane pod astygmatyzm: kontrast 10–13:1 zamiast 21:1, bez czystej bieli i czerni.
    Panel „Aa” ustawia krój, grubość, wielkość, interlinię i szerokość kolumny na <html>.
@@ -360,6 +360,7 @@ main { padding: 6px var(--gutter) 48px; }
 .dots b { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--fg); background: var(--surface); }
 .dots b.done { background: var(--fg); }
 .dots b.open { width: 7px; height: 7px; border: 0; background: var(--muted); }
+.dots b.plan { border-color: var(--pop-mustard); background: var(--pop-mustard); border-radius: 3px; }
 .dots b.now { width: 14px; height: 14px; border-color: var(--on-pop-light); background: var(--pop-pink); }
 .dots b.open.now { border: 2px solid var(--on-pop-light); }
 .dots b.more { width: auto; height: auto; border: 0; background: none; font-size: .8rem; color: var(--muted); line-height: 1; padding: 0 2px; }
@@ -478,7 +479,7 @@ main { padding: 6px var(--gutter) 48px; }
 .article a { color: var(--link); text-decoration: none; }
 .article a.wl { -webkit-touch-callout: none; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--link) 35%, transparent); text-underline-offset: 3px; }
 /* Linki według stanu hasła (L2): kształt po słowie, nie sam kolor.
-   Przejrzane = pusty krążek; doczytane = pełny krążek i przygaszony kolor linku. */
+   Czytam = pusty krążek; Przeczytane = pełny krążek i przygaszony kolor linku. */
 .article a.wl.st-seen::after, .article a.wl.st-done::after, .note a.wl.st-seen::after, .note a.wl.st-done::after {
   content: ""; display: inline-block; width: .42em; height: .42em; border-radius: 50%;
   margin-left: .18em; vertical-align: .32em; box-sizing: border-box;
@@ -574,10 +575,12 @@ main { padding: 6px var(--gutter) 48px; }
 }
 .attribution a { color: var(--muted); }
 
-/* ——— mapa tropu: drzewo (M4) w arkuszu od dołu ——— */
+/* ——— mapa tropu: drzewo (M4) w arkuszu od dołu; nagłówek z legendą zostaje na górze ——— */
 .map-head { display: flex; align-items: baseline; justify-content: space-between; margin: 2px 0 8px; }
 .map-head h2 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+.map-top { position: sticky; top: -6px; z-index: 1; margin: -6px 0 6px; padding-top: 6px; background: var(--surface); }
 .map-wrap { position: relative; }
+.map-row { scroll-margin-top: 110px; }   /* bieżące hasło nie chowa się pod nagłówkiem */
 .map-svg { position: absolute; left: 0; top: 0; overflow: visible; }
 /* Drzewo (M4): cienkie, przygaszone kreski „└” od rodzica; znak stanu przed tytułem;
    bieżące hasło na różowym tle; skok = przerywana kreska i mała etykieta. */
@@ -612,7 +615,7 @@ main { padding: 6px var(--gutter) 48px; }
   border: 0; border-radius: 999px; background: var(--pop-ink); color: var(--on-pop);
 }
 .map-leg i.p { border-color: var(--pop-mustard); background: var(--pop-mustard); border-radius: 3px; }
-.map-leg { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: .78rem; color: var(--muted); }
+.map-leg { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--rule); font-size: .82rem; color: var(--muted); }
 .map-leg span { display: inline-flex; align-items: center; gap: 5px; }
 .map-leg i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--fg); }
 .map-leg i.d { background: var(--fg); }
