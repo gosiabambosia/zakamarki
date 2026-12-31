@@ -226,6 +226,7 @@ const state = {
   reads: new Map(),                       // tytuł → stan czytania (magazyn „reads”)
   highlights: [],                         // zakreślenia (magazyn „highlights”), od najstarszego
   pendingHighlight: null,                 // id zakreślenia, do którego przewinąć po otwarciu hasła
+  hlNames: {},                            // własne nazwy kolorów zakreślaczy: {1–5: nazwa}, puste = sam kolor
   hlFilter: 0,                            // ekran Zakreślenia: 0 = wszystkie, 1–5 = kolor
   visit: null,                            // bieżąca wizyta: {entry, fresh}
   current: null,
@@ -969,7 +970,7 @@ function backupMsg(text) {
 
 $('#backup-save').addEventListener('click', () => {
   meter.flush();
-  const data = { history: state.history, trails: state.trails, saved: state.saved, reader: state.reader, presets: state.presets, reads: [...state.reads.values()], highlights: state.highlights, words: state.words, savedMeta: state.savedMeta };
+  const data = { history: state.history, trails: state.trails, saved: state.saved, reader: state.reader, presets: state.presets, reads: [...state.reads.values()], highlights: state.highlights, words: state.words, savedMeta: state.savedMeta, hlNames: state.hlNames };
   const file = { app: 'zakamarki', version: BACKUP_VERSION, exportedAt: new Date().toISOString(), data };
   const blob = new Blob([JSON.stringify(file)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -1051,6 +1052,9 @@ function mergeBackup(d, old = false) { // old = plik sprzed v5
   state.words = [...state.words, ...newWords].sort((a, b) => a.at - b.at);
   store.putWords(newWords);
   state.savedMeta = { ...(d.savedMeta || {}), ...state.savedMeta };
+  // Nazwy kolorów: tutejsza zostaje, z pliku dochodzą tylko brakujące.
+  state.hlNames = { ...cleanNames(d.hlNames), ...state.hlNames };
+  renderSelNames();
 
   for (const t of d.saved || []) if (typeof t === 'string' && !state.saved.includes(t)) state.saved.push(t);
   for (const p of d.presets || []) if (p?.name && !state.presets.some((x) => x.name === p.name)) state.presets.push(p);
@@ -1062,6 +1066,7 @@ function mergeBackup(d, old = false) { // old = plik sprzed v5
   store.set('trails', state.trails);
   store.set('saved', state.saved);
   store.set('savedMeta', state.savedMeta);
+  store.set('hlNames', state.hlNames);
   store.set('presets', state.presets);
   seedReads();
 }
@@ -2176,6 +2181,40 @@ $('#lang').addEventListener('click', () => {
    Kolory 1–5 (paleta „Lampy”): grupowanie ręczne, jednym stuknięciem, bez słów. */
 const HL_NAMES = ['', 'chaber', 'róż', 'łosoś', 'morela', 'szałwia'];
 const HL_CTX = 32;
+/* Własne nazwy kolorów (np. „pojęcie”, „sprawdzić”): wpisuje je na ekranie Zakreślenia, widać je pod
+   kółkami w pasku zaznaczenia, w filtrze i w statystykach. Bez nazwy zostaje sam kolor. */
+const HL_NAME_MAX = 14;
+const cleanNames = (o) => {
+  const out = {};
+  for (let c = 1; c <= 5; c++) { const n = typeof o?.[c] === 'string' ? o[c].trim().slice(0, HL_NAME_MAX) : ''; if (n) out[c] = n; }
+  return out;
+};
+const hlName = (c) => state.hlNames[c] || '';
+const hlLabel = (c) => hlName(c) || HL_NAMES[c];                          // dla czytnika ekranu
+const hasNames = () => Object.keys(state.hlNames).length > 0;
+function renderSelNames() {
+  $('.sb-row').classList.toggle('named', hasNames());
+  document.querySelectorAll('.hc').forEach((b) => {
+    const c = Number(b.dataset.c);
+    b.querySelector('span').textContent = hlName(c);
+    b.setAttribute('aria-label', 'Zakreśl: ' + hlLabel(c));
+  });
+}
+function toggleNames(open) {
+  $('#names-sheet').hidden = $('#names-catcher').hidden = !open;
+  if (open) document.querySelectorAll('#names-list input').forEach((i) => { i.value = hlName(Number(i.dataset.n)); });
+}
+$('#names-list').addEventListener('input', () => {
+  const n = {};
+  document.querySelectorAll('#names-list input').forEach((i) => { n[i.dataset.n] = i.value; });
+  state.hlNames = cleanNames(n);
+  store.set('hlNames', state.hlNames);
+  renderSelNames();
+  renderHlFilter();
+});
+$('#names-list').addEventListener('submit', (e) => { e.preventDefault(); toggleNames(false); });
+$('#names-done').addEventListener('click', () => toggleNames(false));
+$('#names-catcher').addEventListener('click', () => toggleNames(false));
 
 function textPos(root, node, offset) {
   const r = document.createRange();
@@ -2501,6 +2540,34 @@ function dayLabel(at) {
   return `${d.getDate()} ${MONTHS[d.getMonth()]}` + (d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : '');
 }
 
+// Filtr kolorem: „wszystkie”, pięć kółek z licznikami (i nazwami, jeśli są) oraz wejście do nazw kolorów.
+const PENCIL = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4.5 19.5l1-4.2L16.3 4.5l3.2 3.2L8.7 18.5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+function renderHlFilter() {
+  const all = state.highlights;
+  const f = $('#hl-filter');
+  f.classList.toggle('named', hasNames());
+  const edit = node('button', 'hf-edit');
+  edit.type = 'button';
+  edit.innerHTML = PENCIL + '<span>Nazwy kolorów</span>';
+  if (!all.length) { f.replaceChildren(edit); return; }
+  const allB = node('button', 'hf-all', `wszystkie ${all.length}`);
+  allB.type = 'button';
+  allB.setAttribute('aria-pressed', String(!state.hlFilter));
+  allB.dataset.c = '0';
+  const row = node('div', 'hf-row');
+  for (let c = 1; c <= 5; c++) {
+    const n = all.filter((h) => h.color === c).length;
+    const b = node('button', 'hf c' + c);
+    b.type = 'button';
+    b.dataset.c = String(c);
+    b.disabled = !n;
+    b.setAttribute('aria-pressed', String(state.hlFilter === c));
+    b.setAttribute('aria-label', `${hlLabel(c)}: ${n}`);
+    b.append(node('i', null, n ? String(n) : ''), node('span', null, hlName(c)));
+    row.append(b);
+  }
+  f.replaceChildren(allB, row, edit);
+}
 function renderHighlights() {
   show('highlights');
   document.title = 'Zakreślenia · Zakamarki';
@@ -2513,25 +2580,7 @@ function renderHighlights() {
   $('#hl-unit').textContent = plural(list.length, 'zakreślenie', 'zakreślenia', 'zakreśleń');
   $('#hl-sub').textContent = list.length ? `w ${nT} ${nT === 1 ? 'haśle' : 'hasłach'}` + (nR ? ` · ${nR} ${nR === 1 ? 'tropie' : 'tropach'}` : '') : '';
 
-  // Filtr kolorem: „wszystkie” i pięć kółek z licznikami; stuknięcie w wybrany kolor zdejmuje filtr.
-  const f = $('#hl-filter');
-  f.hidden = !all.length;
-  f.replaceChildren();
-  const allB = node('button', 'hf-all', `wszystkie ${all.length}`);
-  allB.type = 'button';
-  allB.setAttribute('aria-pressed', String(!state.hlFilter));
-  allB.dataset.c = '0';
-  f.append(allB);
-  for (let c = 1; c <= 5; c++) {
-    const n = all.filter((h) => h.color === c).length;
-    const b = node('button', 'hf c' + c, n ? String(n) : '');
-    b.type = 'button';
-    b.dataset.c = String(c);
-    b.disabled = !n;
-    b.setAttribute('aria-pressed', String(state.hlFilter === c));
-    b.setAttribute('aria-label', `${HL_NAMES[c]}: ${n}`);
-    f.append(b);
-  }
+  renderHlFilter();
 
   // Grupy po tropach (cała rodzina tropu, jak na liście Tropy), od najświeższej; w grupie
   // w kolejności zakreślania.
@@ -2600,6 +2649,7 @@ function renderHighlights() {
 $('#hl-filter').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
+  if (b.classList.contains('hf-edit')) { toggleNames(true); return; }
   const c = Number(b.dataset.c);
   state.hlFilter = state.hlFilter === c ? 0 : c;
   renderHighlights();
@@ -3069,7 +3119,7 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('#note') && !e.target.closest('sup.reference')) hideNote();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { hideNote(); toggleSheet(false); toggleMap(false); closePeek(); toggleSearch(false); state.searchFrom = null; }
+  if (e.key === 'Escape') { hideNote(); toggleSheet(false); toggleMap(false); toggleNames(false); closePeek(); toggleSearch(false); state.searchFrom = null; }
 });
 // Zamykamy dopiero po wyraźnym przewinięciu: na telefonie chowający się pasek adresu
 // też wywołuje „scroll”, a nie powinien zamykać dymka.
@@ -3084,7 +3134,8 @@ $('#note').addEventListener('click', (e) => {
 
 /* ——— ekran Statystyki (#/statystyki, etap 5a) ———
    Pigułki grup u góry, jedna grupa naraz; w pasku pigułek są tylko grupy, które mają już kafle.
-   Kafel = tytuł, jedna duża liczba, rysunek; sposób liczenia dopiero pod „i” (STYL: „Wygoda i ilość treści”).
+   Kafel = tytuł, jedna duża liczba, rysunek. „i” nie dokłada opisu pod spodem: podpisuje jeden element
+   na samym rysunku (callout), resztę przygasza, a pod rysunkiem pokazuje tylko „od kiedy” (STYL: „Objaśnienia”).
    Stuknięcie w część rysunku przenosi ją do dużej liczby; wyróżnione = to, o czym ta liczba mówi.
    Dni liczymy przez kalendarz (addDays), nie „+24 h”: przy zmianie czasu doba ma 23 albo 25 godzin. */
 const startOfDay = (ts) => new Date(ts).setHours(0, 0, 0, 0);
@@ -3095,9 +3146,10 @@ const num1 = (x) => (Math.round(x * 10) / 10).toLocaleString('pl-PL');
 // Ułamek → dopełniacz („2,6 godziny”, „5,3 hasła”), całkowita → zwykła odmiana.
 const pluralNum = (x, one, few, many, frac) => { const r = Math.round(x * 10) / 10; return r % 1 ? frac : plural(r, one, few, many); };
 
-const stat = { group: 'czas', open: new Set(), cell: null, day: null };
+const stat = { group: 'czas', open: new Set(), cell: null, day: null, col: null };
 
-function statTile(id, title, big, unit, small, body, rows) {
+const CALENDAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
+function statTile(id, title, big, unit, small, body, since) {
   const open = stat.open.has(id);
   const el = node('section', 'st-tile st-' + id);
   el.innerHTML = `<h2></h2><button class="st-i" type="button" aria-label="Jak to jest liczone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.4v.1"/></svg></button>
@@ -3110,62 +3162,75 @@ function statTile(id, title, big, unit, small, body, rows) {
   el.querySelector('small').textContent = small;
   el.append(body);
   if (open) {
-    const dl = node('dl', 'st-info');
-    for (const [k, v] of rows) dl.append(node('dt', null, k), node('dd', null, v));
-    el.append(dl);
+    const p = node('p', 'st-since');
+    p.innerHTML = CALENDAR;
+    p.append('od ' + longDay(since));
+    el.append(p);
   }
   return el;
 }
+// Podpis na rysunku: kreska od elementu (x, y) i pigułka z 2–3 słowami, nad albo pod nim.
+function callout(svg, x, y, words, up) {
+  const w = words.length * 7.7 + 26, bx = Math.max(0, Math.min(303 - w, x - w / 2)), by = up ? y - 48 : y + 18;
+  const g = svgEl('g', { class: 'st-call' }, svg);
+  svgEl('path', { d: `M${x} ${y}V${up ? by + 29 : by + 1}` }, g);
+  svgEl('rect', { x: bx, y: by, width: w, height: 30, rx: 15 }, g);
+  svgEl('text', { x: bx + w / 2, y: by + 20, 'text-anchor': 'middle' }, g).textContent = words;
+}
 
-/* Czas czytania: wiersz = tydzień (ostatnie 10), kolumna = 3 godziny, kolor = minuty. Doba biegnie od
-   południa do południa, więc noc zostaje w wierszu dnia, w którym się zaczęła. */
-const HEAT_STEPS = [10, 30, 60];         // minuty: granice kolorów; różowy od 60
+/* Czas czytania: kafelek = jeden dzień, wiersz = tydzień (ostatnie 10), kolor = minuty tego dnia.
+   Doba biegnie od południa do południa, więc noc zostaje przy dniu, w którym się zaczęła. */
+const HEAT_STEPS = [10, 30, 60];         // minuty dziennie: granice kolorów; różowy od 60
 const HEAT_ROWS = 10;
-const HEAT_HOURS = [12, 15, 18, 21, 0, 3, 6, 9];
+const WD_LONG = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'];
 function heatTile() {
   const V = state.history.filter((v) => v.ms > 0);
   if (!V.length) return null;
-  const now = Date.now(), since = V.reduce((m, v) => Math.min(m, v.at), Infinity);
+  const since = V.reduce((m, v) => Math.min(m, v.at), Infinity);
   const dayOf = (ts) => (new Date(ts).getHours() < 12 ? addDays(ts, -1) : startOfDay(ts));
-  const monday = (ts) => addDays(dayOf(ts), -weekday(dayOf(ts)));
-  const weeks = new Map();
-  for (let w = monday(since); w <= dayOf(now); w = addDays(w, 7)) weeks.set(w, Array(8).fill(0));
-  for (const v of V) { const w = weeks.get(monday(v.at)); if (w) w[Math.floor(((new Date(v.at).getHours() + 12) % 24) / 3)] += v.ms / 6e4; }
-  const rows = [...weeks].slice(-HEAT_ROWS);
-  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  const monday = (d) => addDays(d, -weekday(d));
+  const today = dayOf(Date.now()), byDay = new Map();
+  for (const v of V) { const d = dayOf(v.at); byDay.set(d, (byDay.get(d) || 0) + v.ms / 6e4); }
+  const weeks = [];
+  for (let w = monday(dayOf(since)); w <= today; w = addDays(w, 7)) weeks.push(w);
+  const rows = weeks.slice(-HEAT_ROWS);
   const level = (m) => (m < .5 ? 0 : 1 + HEAT_STEPS.filter((t) => m >= t).length);
   const range = (w) => { const s = new Date(w), e = new Date(addDays(w, 6)); return `${s.getDate()}${s.getMonth() === e.getMonth() ? '' : ' ' + MONTHS[s.getMonth()]}–${e.getDate()} ${MONTHS[e.getMonth()]}`; };
 
-  const X0 = 80, CW = (303 - X0 - 34) / 8, H = 24, GAP = 4, TOP = 22;
-  const scaleY = TOP + rows.length * (H + GAP) + 14, SW = (8 * CW - 4) / 4;
+  const open = stat.open.has('heat');
+  const shown = stat.cell ?? Math.max(...byDay.keys());                 // dzień podpisany pod „i”
+  const X0 = 80, CW = (303 - X0 - 32) / 7, H = 25, GAP = 4, TOP = 22;
+  const scaleY = TOP + rows.length * (H + GAP) + 14, SW = (7 * CW - 4) / 4;
   const svg = svgEl('svg', { viewBox: `0 0 303 ${scaleY + 26}`, class: 'st-svg' });
   const text = (x, y, t, cls, anchor) => { svgEl('text', { x, y, class: cls, ...(anchor && { 'text-anchor': anchor }) }, svg).textContent = t; };
-  [[0, '12:00'], [2, '18:00'], [4, '0:00'], [6, '6:00']].forEach(([i, t]) => text(X0 + i * CW, 11, t, 'mu'));
+  WD_SHORT.forEach((d, i) => text(X0 + i * CW + CW / 2 - 1, 11, d, 'mu', 'middle'));
   text(303, 11, 'min', 'mu', 'end');
-  rows.forEach(([w, cells], r) => {
-    const y = TOP + r * (H + GAP), total = Math.round(sum(cells));
-    text(0, y + 16.5, range(w), 'wk');
-    cells.forEach((m, c) => {
-      const key = w + ':' + c;
-      svgEl('rect', { x: X0 + c * CW + 1, y, width: CW - 4, height: H, rx: 6, class: `h${level(m)}` + (stat.cell === key ? ' on' : '') }, svg);
-      svgEl('rect', { x: X0 + c * CW - 1, y: y - GAP / 2, width: CW, height: H + GAP, class: 'hit', 'data-cell': key }, svg);   // pole dotyku ze szczeliną
-    });
-    text(303, y + 17, total || '–', total ? 'tot' : 'mu', 'end');
+  let mark = null;
+  rows.forEach((w, r) => {
+    const y = TOP + r * (H + GAP), here = shown >= w && shown < addDays(w, 7), dim = open && !here ? ' dim' : '';
+    let total = 0;
+    text(0, y + 17, range(w), 'wk' + dim);
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(w, i), m = byDay.get(d) || 0, x = X0 + i * CW + 1;
+      total += m;
+      if (d === shown) mark = { x: x + (CW - 4) / 2, y, r };
+      svgEl('rect', { x, y, width: CW - 4, height: H, rx: 6, class: `h${level(m)}${stat.cell === d ? ' on' : ''}${open && d !== shown ? ' dim' : ''}${d > today ? ' later' : ''}` }, svg);
+      if (d <= today) svgEl('rect', { x: x - 2, y: y - GAP / 2, width: CW, height: H + GAP, class: 'hit', 'data-cell': d }, svg);   // pole dotyku ze szczeliną
+    }
+    total = Math.round(total);
+    text(303, y + 17.5, total || '–', (total ? 'tot' : 'mu') + dim, 'end');
   });
   for (let i = 0; i < 4; i++) svgEl('rect', { x: X0 + 1 + i * SW, y: scaleY, width: SW - 2, height: 8, rx: 4, class: 'h' + (i + 1) }, svg);
   HEAT_STEPS.forEach((t, i) => text(X0 + (i + 1) * SW, scaleY + 23, t + (i === 2 ? ' min' : ''), 'mu', 'middle'));
+  if (open && mark) { const up = mark.r >= 2; callout(svg, mark.x, up ? mark.y - 2 : mark.y + H + 2, 'dzień razem z nocą', up); }
 
-  const minutes = sum(V.map((v) => v.ms)) / 6e4;
-  const [w, c] = (stat.cell || '').split(':').map(Number);
-  const picked = stat.cell && rows.find(([k]) => k === w);
-  const m = Math.round(picked ? picked[1][c] : minutes);
+  const minutes = [...byDay.values()].reduce((a, b) => a + b, 0), picked = stat.cell != null;
+  const m = Math.round(picked ? byDay.get(stat.cell) || 0 : minutes);
   const inHours = !picked && minutes >= 120;
   return statTile('heat', 'Czas czytania',
     inHours ? num1(minutes / 60) : m,
     inHours ? pluralNum(minutes / 60, 'godzina', 'godziny', 'godzin', 'godziny') : plural(m, 'minuta', 'minuty', 'minut'),
-    picked ? `${HEAT_HOURS[c]}:00–${(HEAT_HOURS[c] + 3) % 24}:00, ${range(w)}` : 'razem od ' + longDay(since),
-    svg, [['Rząd', 'jeden tydzień, od poniedziałku'], ['Pole', '3 godziny, im jaśniejsze, tym dłużej'],
-      ['Noc', 'należy do dnia, w którym się zaczęła'], ['Pomiar', 'od ' + longDay(since)]]);
+    picked ? `${WD_LONG[weekday(stat.cell)]}, ${longDay(stat.cell)}` : 'razem od ' + longDay(since), svg, since);
 }
 
 /* Dni tygodnia: rozeta, płatek = średnio różnych haseł w ten dzień. Liczy się hasło otwarte na ≥ 5 s albo
@@ -3173,14 +3238,13 @@ function heatTile() {
 const MIN_OPEN_MS = 5000;
 const WD_SHORT = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'];
 const WD_PLURAL = ['w poniedziałki', 'we wtorki', 'w środy', 'w czwartki', 'w piątki', 'w soboty', 'w niedziele'];
-const WD_FORMS = [['poniedziałek', 'poniedziałki', 'poniedziałków'], ['wtorek', 'wtorki', 'wtorków'], ['środa', 'środy', 'śród'],
-  ['czwartek', 'czwartki', 'czwartków'], ['piątek', 'piątki', 'piątków'], ['sobota', 'soboty', 'sobót'], ['niedziela', 'niedziele', 'niedziel']];
 function roseTile() {
   const measured = state.history.find((v) => v.ms > 0)?.at ?? Infinity;
   const V = state.history.filter((v) => v.at < measured || v.ms >= MIN_OPEN_MS || v.p > 0);
   if (!V.length) return null;
   const first = startOfDay(V[0].at), byDay = new Map();
   for (const v of V) { const d = startOfDay(v.at); if (!byDay.has(d)) byDay.set(d, new Set()); byDay.get(d).add(oneKey(v.title)); }
+  const open = stat.open.has('rose');
   const W = Array.from({ length: 7 }, () => ({ days: 0, n: 0 }));
   for (let d = first; d <= Date.now(); d = addDays(d, 1)) { const w = W[weekday(d)]; w.days++; w.n += byDay.get(d)?.size || 0; }
   const avg = W.map((w) => (w.days ? w.n / w.days : 0)), max = Math.max(.1, ...avg);
@@ -3192,7 +3256,7 @@ function roseTile() {
     const an = i / 7 * 2 * Math.PI - Math.PI / 2, ux = Math.cos(an), uy = Math.sin(an);
     const L = R0 + Math.max(.08, a / max) * (R - R0), b = R0 - 4, len = L - b, k = Math.min(16, len * .42);
     const pt = (r, q) => `${(CX + ux * r - uy * q).toFixed(1)} ${(CY + uy * r + ux * q).toFixed(1)}`;
-    const g = svgEl('g', { 'data-day': i, role: 'button', tabindex: 0, 'aria-label': `${WD_PLURAL[i]}: ${num1(a)}`, class: i === sel ? 'on' : '' }, svg);
+    const g = svgEl('g', { 'data-day': i, role: 'button', tabindex: 0, 'aria-label': `${WD_PLURAL[i]}: ${num1(a)}`, class: i === sel ? 'on' : open ? 'dim' : '' }, svg);
     svgEl('path', { class: 'hit', d: `M${pt(0, 0)}L${pt(R + 34, -(R + 34) * .48)}L${pt(R + 34, (R + 34) * .48)}Z` }, g);
     svgEl('path', { class: 'petal', d: `M${pt(b, 0)} C${pt(b + len * .35, k * .75)} ${pt(L, k * 1.05)} ${pt(L, 0)} C${pt(L, -k * 1.05)} ${pt(b + len * .35, -k * .75)} ${pt(b, 0)}Z` }, g);
     svgEl('text', { x: CX + (R + 18) * ux, y: CY + (R + 18) * uy + 5.5, 'text-anchor': 'middle', class: 'wd' }, g).textContent = WD_SHORT[i];
@@ -3200,9 +3264,13 @@ function roseTile() {
   const star = svgEl('g', { transform: `translate(${CX - 10.7} ${CY - 13}) scale(.27)`, class: 'star' }, svg);
   svgEl('path', { d: $('.brand .star path').getAttribute('d') }, star);   // gwiazda z nazwy, jeden kształt
 
+  if (open) {
+    const an = sel / 7 * 2 * Math.PI - Math.PI / 2, up = Math.sin(an) > .2;
+    callout(svg, CX + Math.cos(an) * 62, CY + Math.sin(an) * 62, 'dłuższy, czyli więcej haseł', up);
+  }
+
   return statTile('rose', 'Dni tygodnia', num1(avg[sel]), `${pluralNum(avg[sel], 'hasło', 'hasła', 'haseł', 'hasła')} ${WD_PLURAL[sel]}`, 'średnio na dzień',
-    svg, [['Płatek', 'średnia liczba haseł w ten dzień'], ['Hasło', 'otwarte na co najmniej 5 sekund'],
-      ['Dane', `od ${longDay(first)}, ${W[sel].days} ${plural(W[sel].days, ...WD_FORMS[sel])}`]]);
+    svg, first);
 }
 
 /* Najdalej od początku: najdłuższa droga w drzewie tropu (tym samym co na mapie), z nazwami haseł.
@@ -3224,19 +3292,71 @@ function farTile() {
   const steps = top.path.length - 1, cutN = top.path.length - 5;
   const shown = top.path.length > PATH_MAX ? [...top.path.slice(0, 2), null, ...top.path.slice(-3)] : top.path;
   const ol = node('ol', 'st-path');
+  const open = stat.open.has('far');
+  if (open) ol.dataset.call = '1';
   for (const t of shown) {
     const li = node('li', t ? null : 'gap', t ? shownTitle(t) : `jeszcze ${cutN} ${plural(cutN, 'hasło', 'hasła', 'haseł')}`);
     if (t) li.lang = langOf(t);
+    if (open && !ol.children.length) li.append(node('span', 'st-pill', 'jeden krok'));
     ol.append(li);
   }
   return statTile('far', 'Najdalej od początku', steps, plural(steps, 'krok', 'kroki', 'kroków'), 'zaczęte ' + longDay(top.start),
-    ol, [['Krok', 'przejście do następnego hasła'], ['Trop', `najgłębszy z ${paths.length}`], ['Dane', 'od ' + longDay(Math.min(...paths.map((p) => p.start)))]]);
+    ol, Math.min(...paths.map((p) => p.start)));
 }
 
-// Kolejne grupy (Hasła, Półki i zakreślenia…) dochodzą tutaj razem ze swoimi kaflami.
+/* Zakreślenia: pociągnięcie markera na kolor (z jej nazwą), długość = liczba zakreśleń. Stuknięcie w kolor
+   rozwija hasła, do których prowadzą zakreślone linki; znak stanu jak na mapie tropu = już otwarte. */
+const HL_GO = 5;
+function hlTile() {
+  const H = state.highlights;
+  if (!H.length) return null;
+  const by = [1, 2, 3, 4, 5].map((c) => {
+    const mine = H.filter((h) => h.color === c), to = new Map();
+    for (const h of mine) for (const t of new Set(h.links || [])) if (t !== h.title) to.set(t, (to.get(t) || 0) + 1);
+    return { c, n: mine.length, go: [...to].sort((a, b) => b[1] - a[1]).slice(0, HL_GO).map(([t]) => t) };
+  }).filter((x) => x.n);
+  const max = Math.max(...by.map((x) => x.n)), open = stat.open.has('hl');
+  const sel = stat.col ?? by.filter((x) => x.go.length).sort((a, b) => b.n - a.n)[0]?.c;
+  const box = node('div', 'st-hls');
+  for (const x of by) {
+    const b = node('button', 'st-hlb c' + x.c + (open && x.c !== sel ? ' dim' : ''));
+    b.type = 'button';
+    b.dataset.col = x.c;
+    b.disabled = !x.go.length;
+    b.setAttribute('aria-expanded', String(x.c === sel));
+    b.setAttribute('aria-label', `${hlLabel(x.c)}: ${x.n}`);
+    const u = node('u', null, hlName(x.c));
+    u.style.width = 14 + 72 * x.n / max + '%';
+    b.append(u, String(x.n));
+    box.append(b);
+    if (x.c !== sel || !x.go.length) continue;
+    if (open) box.append(node('span', 'st-pill', 'dokąd prowadzą linki'));
+    const ul = node('ul', 'st-go');
+    for (const t of x.go) {
+      const li = node('li'), a = node('a', null, '→ ' + shownTitle(t));
+      a.href = hrefFor(t);
+      a.lang = langOf(t);
+      const was = state.reads.has(t) || state.reads.has(state.twins.get(t));
+      if (was || isLater(t)) {
+        const mk = node('i', 'mk ' + stepMark(t));
+        mk.setAttribute('role', 'img');
+        mk.setAttribute('aria-label', MARK_NAMES[stepMark(t)]);
+        a.append(mk);
+      }
+      li.append(a);
+      ul.append(li);
+    }
+    box.append(ul);
+  }
+  return statTile('hl', 'Zakreślenia', H.length, plural(H.length, 'zakreślenie', 'zakreślenia', 'zakreśleń'),
+    by.length === 1 ? 'w jednym kolorze' : `w ${by.length} kolorach`, box, H[0].at);
+}
+
+// Kolejne grupy dochodzą tutaj razem ze swoimi kaflami.
 const STAT_GROUPS = [
   { id: 'czas', name: 'Czas i rytm', tiles: [heatTile, roseTile] },
-  { id: 'tropy', name: 'Tropy', tiles: [farTile] }
+  { id: 'tropy', name: 'Tropy', tiles: [farTile] },
+  { id: 'zakreslenia', name: 'Zakreślenia', tiles: [hlTile] }
 ];
 function renderStats() {
   $('#st-pills').replaceChildren(...STAT_GROUPS.map((g) => {
@@ -3254,15 +3374,16 @@ function openStats() {
   document.title = 'Statystyki · Zakamarki';
   setProgress(0);
   window.scrollTo(0, 0);
-  stat.cell = stat.day = null;
+  stat.cell = stat.day = stat.col = null;
   renderStats();
 }
 function statTap(target) {
-  const d = target.closest('[data-g], [data-i], [data-cell], [data-day]')?.dataset;
+  const d = target.closest('[data-g], [data-i], [data-cell], [data-day], [data-col]')?.dataset;
   if (!d) return false;
-  if (d.g) { stat.group = d.g; stat.cell = stat.day = null; }
+  if (d.g) { stat.group = d.g; stat.cell = stat.day = stat.col = null; }
   else if (d.i) { if (!stat.open.delete(d.i)) stat.open.add(d.i); }
-  else if (d.cell) stat.cell = stat.cell === d.cell ? null : d.cell;
+  else if (d.cell) stat.cell = stat.cell === Number(d.cell) ? null : Number(d.cell);
+  else if (d.col) stat.col = target.closest('[data-col]').getAttribute('aria-expanded') === 'true' ? 0 : Number(d.col);
   else stat.day = stat.day === Number(d.day) ? null : Number(d.day);
   renderStats();
   // Kafel rysuje się od nowa — fokus wraca na ten sam element (klawiatura, czytnik ekranu).
@@ -3304,6 +3425,8 @@ store.ready.then(() => {
   state.highlights = store.get('highlights', []).filter((h) => h?.id && h.title).sort((a, b) => a.at - b.at);
   state.words = store.get('words', []).filter((w) => w?.id).sort((a, b) => a.at - b.at);
   state.savedMeta = store.get('savedMeta', {});
+  state.hlNames = cleanNames(store.get('hlNames', {}));
+  renderSelNames();
   state.trails = loadTrails();
   // Raz, przy pierwszym uruchomieniu v30. Później nie wolno: po usunięciu hasła z tropu obok siebie mogą
   // stanąć dwa różne hasła w różnych językach i zostałyby błędnie sklejone.

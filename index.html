@@ -250,11 +250,11 @@
   <!-- Pasek zaznaczenia (Z1): kolory zakreślacza, słownik dla słowa, tłumacz dla frazy. -->
   <div id="selbar" class="selbar" role="toolbar" aria-label="Zakreślenie" hidden>
     <div class="sb-row">
-      <button class="hc c1" data-c="1" type="button" aria-label="Zakreśl: chaber"></button>
-      <button class="hc c2" data-c="2" type="button" aria-label="Zakreśl: róż"></button>
-      <button class="hc c3" data-c="3" type="button" aria-label="Zakreśl: łosoś"></button>
-      <button class="hc c4" data-c="4" type="button" aria-label="Zakreśl: morela"></button>
-      <button class="hc c5" data-c="5" type="button" aria-label="Zakreśl: szałwia"></button>
+      <button class="hc c1" data-c="1" type="button" aria-label="Zakreśl: chaber"><i></i><span></span></button>
+      <button class="hc c2" data-c="2" type="button" aria-label="Zakreśl: róż"><i></i><span></span></button>
+      <button class="hc c3" data-c="3" type="button" aria-label="Zakreśl: łosoś"><i></i><span></span></button>
+      <button class="hc c4" data-c="4" type="button" aria-label="Zakreśl: morela"><i></i><span></span></button>
+      <button class="hc c5" data-c="5" type="button" aria-label="Zakreśl: szałwia"><i></i><span></span></button>
       <button id="sb-del" class="sb-round sb-del" type="button" aria-label="Usuń zakreślenie" hidden>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 7h14M10 4h4M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
@@ -262,6 +262,22 @@
     </div>
     <div id="sb-more" class="sb-more" hidden></div>
   </div>
+
+  <!-- Nazwy kolorów zakreślaczy: wpisywane z ekranu Zakreślenia, zapis od razu. -->
+  <div id="names-catcher" class="sheet-catcher" hidden></div>
+  <section id="names-sheet" class="sheet names-sheet" role="dialog" aria-label="Nazwy kolorów" hidden>
+    <div class="sheet-inner">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <div class="map-head"><h2>Nazwy kolorów</h2><button id="names-done" class="sheet-done" type="button">Gotowe</button></div>
+      <form id="names-list" class="names-list" autocomplete="off">
+        <label><i class="c1"></i><input data-n="1" type="text" maxlength="14" enterkeyhint="done" aria-label="Nazwa koloru: chaber"></label>
+        <label><i class="c2"></i><input data-n="2" type="text" maxlength="14" enterkeyhint="done" aria-label="Nazwa koloru: róż"></label>
+        <label><i class="c3"></i><input data-n="3" type="text" maxlength="14" enterkeyhint="done" aria-label="Nazwa koloru: łosoś"></label>
+        <label><i class="c4"></i><input data-n="4" type="text" maxlength="14" enterkeyhint="done" aria-label="Nazwa koloru: morela"></label>
+        <label><i class="c5"></i><input data-n="5" type="text" maxlength="14" enterkeyhint="done" aria-label="Nazwa koloru: szałwia"></label>
+      </form>
+    </div>
+  </section>
 
   <!-- Dolny pasek ekranów (C1): tylko poza czytnikiem. Czwarte kółko: Statystyki (znak tymczasowy: trzy słupki). -->
   <nav id="dock" class="dock" aria-label="Ekrany">
