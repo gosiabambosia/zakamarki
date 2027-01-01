@@ -3146,7 +3146,7 @@ const num1 = (x) => (Math.round(x * 10) / 10).toLocaleString('pl-PL');
 // Ułamek → dopełniacz („2,6 godziny”, „5,3 hasła”), całkowita → zwykła odmiana.
 const pluralNum = (x, one, few, many, frac) => { const r = Math.round(x * 10) / 10; return r % 1 ? frac : plural(r, one, few, many); };
 
-const stat = { group: 'czas', open: new Set(), cell: null, day: null, band: null };
+const stat = { group: 'czas', open: new Set(), cell: null, day: null, band: null, week: null };
 
 const CALENDAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
 // also = [liczba, jednostka]: druga miara tego samego, obok pierwszej (drobna liczba nie dostaje własnego kafla).
@@ -3185,6 +3185,32 @@ function callout(svg, x, y, words, up) {
   svgEl('text', { x: bx + w / 2, y: by + 20, 'text-anchor': 'middle' }, g).textContent = words;
 }
 
+// Doba czytania biegnie od południa do południa, więc noc zostaje przy dniu, w którym się zaczęła.
+const readingDay = (ts) => (new Date(ts).getHours() < 12 ? addDays(ts, -1) : startOfDay(ts));
+const monday = (d) => addDays(d, -weekday(d));
+const weekRange = (w) => { const s = new Date(w), e = new Date(addDays(w, 6)); return `${s.getDate()}${s.getMonth() === e.getMonth() ? '' : ' ' + MONTHS[s.getMonth()]}–${e.getDate()} ${MONTHS[e.getMonth()]}`; };
+/* Słupki — jeden wygląd dla wszystkich kafli (te same odstępy, zaokrąglenia, oś, zaznaczenie).
+   key = nazwa data-*, keyOf(i) = jej wartość, ticks = [[numer słupka, podpis, kotwica?]], words = podpis pod „i”. */
+function barSvg(vals, sel, open, key, keyOf, label, ticks, words) {
+  const n = vals.length, W = 303 / n, H = 150, TOP = 4, max = Math.max(.1, ...vals), x0 = (i) => i * W;
+  const svg = svgEl('svg', { viewBox: `0 0 303 ${H + 36}`, class: 'st-svg' });
+  const tall = (v) => Math.max(4, v / max * H);
+  vals.forEach((v, i) => {
+    const h = tall(v);
+    const g = svgEl('g', { ['data-' + key]: keyOf(i), role: 'button', tabindex: 0, 'aria-label': label(i), class: i === sel ? 'on' : open ? 'dim' : '' }, svg);
+    svgEl('rect', { x: x0(i), y: 0, width: W, height: H + 30, class: 'hit' }, g);
+    svgEl('rect', { x: x0(i) + 2.5, y: TOP + H - h, width: W - 5, height: h, rx: Math.min(7, h / 2), class: 'bar' }, g);
+  });
+  svgEl('path', { d: `M0 ${H + 10}H303`, class: 'axis' }, svg);
+  for (const [i, t, end] of ticks) {
+    const x = end ? 303 : x0(i);
+    svgEl('path', { d: `M${end ? x - 1 : x + 1} ${H + 10}v6`, class: 'axis' }, svg);
+    svgEl('text', { x, y: H + 31, 'text-anchor': end ? 'end' : 'start' }, svg).textContent = t;
+  }
+  if (open) callout(svg, (sel + .5) * W, TOP + H - Math.max(50, tall(vals[sel])) + 6, words, false);
+  return svg;
+}
+
 /* Czas czytania: kafelek = jeden dzień, wiersz = tydzień (ostatnie 10), kolor = minuty tego dnia.
    Doba biegnie od południa do południa, więc noc zostaje przy dniu, w którym się zaczęła. */
 const HEAT_STEPS = [10, 30, 60];         // minuty dziennie: granice kolorów; różowy od 60
@@ -3194,15 +3220,12 @@ function heatTile() {
   const V = state.history.filter((v) => v.ms > 0);
   if (!V.length) return null;
   const since = V.reduce((m, v) => Math.min(m, v.at), Infinity);
-  const dayOf = (ts) => (new Date(ts).getHours() < 12 ? addDays(ts, -1) : startOfDay(ts));
-  const monday = (d) => addDays(d, -weekday(d));
-  const today = dayOf(Date.now()), byDay = new Map(), pars = new Map();   // dzień → minuty, dzień → przeczytane akapity
-  for (const v of V) { const d = dayOf(v.at); byDay.set(d, (byDay.get(d) || 0) + v.ms / 6e4); pars.set(d, (pars.get(d) || 0) + (v.p || 0)); }
+  const today = readingDay(Date.now()), byDay = new Map(), pars = new Map();   // dzień → minuty, dzień → przeczytane akapity
+  for (const v of V) { const d = readingDay(v.at); byDay.set(d, (byDay.get(d) || 0) + v.ms / 6e4); pars.set(d, (pars.get(d) || 0) + (v.p || 0)); }
   const weeks = [];
-  for (let w = monday(dayOf(since)); w <= today; w = addDays(w, 7)) weeks.push(w);
+  for (let w = monday(readingDay(since)); w <= today; w = addDays(w, 7)) weeks.push(w);
   const rows = weeks.slice(-HEAT_ROWS);
   const level = (m) => (m < .5 ? 0 : 1 + HEAT_STEPS.filter((t) => m >= t).length);
-  const range = (w) => { const s = new Date(w), e = new Date(addDays(w, 6)); return `${s.getDate()}${s.getMonth() === e.getMonth() ? '' : ' ' + MONTHS[s.getMonth()]}–${e.getDate()} ${MONTHS[e.getMonth()]}`; };
 
   const open = stat.open.has('heat');
   const shown = stat.cell ?? Math.max(...byDay.keys());                 // dzień podpisany pod „i”
@@ -3216,7 +3239,7 @@ function heatTile() {
   rows.forEach((w, r) => {
     const y = TOP + r * (H + GAP), here = shown >= w && shown < addDays(w, 7), dim = open && !here ? ' dim' : '';
     let total = 0;
-    text(0, y + 17, range(w), 'wk' + dim);
+    text(0, y + 17, weekRange(w), 'wk' + dim);
     for (let i = 0; i < 7; i++) {
       const d = addDays(w, i), m = byDay.get(d) || 0, x = X0 + i * CW + 1;
       total += m;
@@ -3266,20 +3289,8 @@ function hourTile() {
   const show = (m) => (m < 9.95 ? num1(m) : String(Math.round(m)));
   const unit = (m) => (m < 9.95 ? pluralNum(m, 'minuta', 'minuty', 'minut', 'minuty') : plural(Math.round(m), 'minuta', 'minuty', 'minut'));
 
-  const W = 303 / BANDS, H = 150, TOP = 4;
-  const svg = svgEl('svg', { viewBox: `0 0 303 ${H + 36}`, class: 'st-svg' });
-  avg.forEach((m, i) => {
-    const h = Math.max(4, m / max * H);
-    const g = svgEl('g', { 'data-band': i, role: 'button', tabindex: 0, 'aria-label': `${hours(i)}: ${show(m)} ${unit(m)}`, class: i === sel ? 'on' : open ? 'dim' : '' }, svg);
-    svgEl('rect', { x: i * W, y: 0, width: W, height: H + 30, class: 'hit' }, g);
-    svgEl('rect', { x: i * W + 2.5, y: TOP + H - h, width: W - 5, height: h, rx: Math.min(7, h / 2), class: 'bar' }, g);
-  });
-  svgEl('path', { d: `M0 ${H + 10}H303`, class: 'axis' }, svg);
-  ['12:00', '18:00', '0:00', '6:00'].forEach((t, i) => {
-    svgEl('path', { d: `M${i * 2 * W + 1} ${H + 10}v6`, class: 'axis' }, svg);
-    svgEl('text', { x: i * 2 * W, y: H + 31 }, svg).textContent = t;
-  });
-  if (open) callout(svg, (sel + .5) * W, TOP + H - Math.min(H, Math.max(50, avg[sel] / max * H)) + 6, '3 godziny', false);
+  const svg = barSvg(avg, sel, open, 'band', (i) => i, (i) => `${hours(i)}: ${show(avg[i])} ${unit(avg[i])}`,
+    ['12:00', '18:00', '0:00', '6:00'].map((t, i) => [i * 2, t]), '3 godziny');
 
   return statTile('hour', 'Pora dnia', show(avg[sel]), unit(avg[sel]) + ' dziennie', 'średnio ' + hours(sel), svg, since);
 }
@@ -3324,6 +3335,27 @@ function roseTile() {
     svg, first);
 }
 
+/* Nowe hasła: ile haseł otworzyłaś po raz pierwszy w kolejnych tygodniach (ostatnie 10). Hasło liczy się jak
+   w Dniach tygodnia (≥ 5 s albo przeczytany akapit), PL i EN to jedno. */
+function newTile() {
+  const measured = state.history.find((v) => v.ms > 0)?.at ?? Infinity;
+  const first = new Map();
+  for (const v of state.history) {
+    const t = oneKey(v.title);
+    if (!first.has(t) && (v.at < measured || v.ms >= MIN_OPEN_MS || v.p > 0)) first.set(t, v.at);
+  }
+  if (!first.size) return null;
+  const since = Math.min(...first.values()), now = monday(readingDay(Date.now())), count = new Map();
+  for (let w = monday(readingDay(since)); w <= now; w = addDays(w, 7)) count.set(w, 0);
+  for (const at of first.values()) { const w = monday(readingDay(at)); count.set(w, (count.get(w) || 0) + 1); }
+  const weeks = [...count].slice(-HEAT_ROWS), vals = weeks.map(([, n]) => n), last = weeks.length - 1;
+  const at = weeks.findIndex(([w]) => w === stat.week), sel = at < 0 ? last : at, n = vals[sel];
+  const unit = (x) => plural(x, 'nowe hasło', 'nowe hasła', 'nowych haseł');
+  const ticks = weeks.map(([w], i) => [i, `${new Date(w).getDate()} ${MONTHS[new Date(w).getMonth()]}`, i === last && last > 0]).filter(([i]) => i % 3 === last % 3);
+  return statTile('new', 'Nowe hasła', n, unit(n), sel === last ? 'w tym tygodniu' : weekRange(weeks[sel][0]),
+    barSvg(vals, sel, stat.open.has('new'), 'week', (i) => weeks[i][0], (i) => `${weekRange(weeks[i][0])}: ${vals[i]} ${unit(vals[i])}`, ticks, 'jeden tydzień'), since);
+}
+
 /* Najdalej od początku: najdłuższa droga w drzewie tropu (tym samym co na mapie), z nazwami haseł.
    Trop = co najmniej dwa hasła. Przy remisie wygrywa trop zaczęty wcześniej; długa droga zwija środek. */
 const PATH_MAX = 6;
@@ -3358,6 +3390,7 @@ function farTile() {
 // Kolejne grupy dochodzą tutaj razem ze swoimi kaflami.
 const STAT_GROUPS = [
   { id: 'czas', name: 'Czas i rytm', tiles: [heatTile, hourTile, roseTile] },
+  { id: 'hasla', name: 'Hasła', tiles: [newTile] },
   { id: 'tropy', name: 'Tropy', tiles: [farTile] }
 ];
 function renderStats() {
@@ -3376,15 +3409,16 @@ function openStats() {
   document.title = 'Statystyki · Zakamarki';
   setProgress(0);
   window.scrollTo(0, 0);
-  stat.cell = stat.day = stat.band = null;
+  stat.cell = stat.day = stat.band = stat.week = null;
   renderStats();
 }
 function statTap(target) {
-  const d = target.closest('[data-g], [data-i], [data-cell], [data-day], [data-band]')?.dataset;
+  const d = target.closest('[data-g], [data-i], [data-cell], [data-day], [data-band], [data-week]')?.dataset;
   if (!d) return false;
-  if (d.g) { stat.group = d.g; stat.cell = stat.day = stat.band = null; }
+  if (d.g) { stat.group = d.g; stat.cell = stat.day = stat.band = stat.week = null; }
   else if (d.i) { if (!stat.open.delete(d.i)) stat.open.add(d.i); }
   else if (d.cell) stat.cell = stat.cell === Number(d.cell) ? null : Number(d.cell);
+  else if (d.week) stat.week = stat.week === Number(d.week) ? null : Number(d.week);
   else if (d.band) stat.band = stat.band === Number(d.band) ? null : Number(d.band);
   else stat.day = stat.day === Number(d.day) ? null : Number(d.day);
   renderStats();
@@ -3395,7 +3429,7 @@ function statTap(target) {
 }
 $('#view-stats').addEventListener('click', (e) => statTap(e.target));
 $('#view-stats').addEventListener('keydown', (e) => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-day], [data-band]') && statTap(e.target)) e.preventDefault();
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-day], [data-band], [data-week]') && statTap(e.target)) e.preventDefault();
 });
 
 /* ——— routing: adres #/wiki/Tytuł otwiera artykuł; przycisk „wstecz” działa naturalnie ——— */

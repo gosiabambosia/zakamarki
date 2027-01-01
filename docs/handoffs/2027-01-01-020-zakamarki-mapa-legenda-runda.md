@@ -1,8 +1,8 @@
 # Handoff: Zakamarki — mapa tropu (v33), dzienny czas czytania i nazwy kolorów (v34), znak Statystyk (v35), Pora dnia (v36)
 
 **Data:** 2027-01-01
-**Stan:** `zakamarki-v37` na `main`. Baza v5, kopia v5 (doszło pole `hlNames`; starsze pliki wczytują się bez zmian).
-**Następny krok:** jej wybór w `.drafts/makiety/nowe-slowa.html`.
+**Stan:** `zakamarki-v38` na `main`. Baza v5, kopia v5 (doszło pole `hlNames`; starsze pliki wczytują się bez zmian).
+**Następny krok:** jej wybór w `.drafts/makiety/tlumaczenia.html`.
 
 ## Wdrożone (v33), z jej uwag z telefonu
 - **Mapa tropu, „na później”:** żółty kwadrat dostaje każde hasło czekające na półce, także otwarte. Przyczyna: znak i napis miały osobne warunki; teraz decyduje `stepMark()`, z której korzystają też kropki tropów na starcie.
@@ -31,8 +31,11 @@
 ## Wdrożone (v37)
 Przeczytane akapity jako druga liczba w Czasie czytania (`statTile(…, also)`); po stuknięciu w dzień obie liczby dotyczą tego dnia.
 
+## Wdrożone (v38)
+Pigułka Hasła z kaflem Nowe hasła (`newTile()`, róż). Wspólna funkcja słupków `barSvg()`, korzysta z niej też Pora dnia. `readingDay()`, `monday()`, `weekRange()` wspólne dla kafli.
+
 ## Czeka na jej wybór
-`.drafts/makiety/nowe-slowa.html`: (1) kolory Nowych haseł A–D, polecam B; forma: słupki (nie miała do niej uwag, potwierdzić); (2) sprawdzane słowa A–C, polecam A. „Zostawione w połowie” wypadło. Zasada: nic się nie powtarza, przegląd całego planu w `docs/PLAN.md`, „Gdzie jesteśmy”.
+`.drafts/makiety/tlumaczenia.html`: forma A–E i kolor 1–4, polecam A i 1. Dane: magazyn `words`, słowa i zwroty, jedno wystąpienie na hasło. Zasada: nic się nie powtarza, przegląd całego planu w `docs/PLAN.md`, „Gdzie jesteśmy”.
 
 ## Węzły — jak je zobaczyć
 Węzeł wymaga linków z 3 różnych rodzin tropów. Policzone `computeNodes()` na tropie z jej ekranu (dane z bieżącej Wikipedii): po dodaniu **Anthology Film Archives** i **Underground film**, każde jako osobny trop ze startu i przeczytane w ≥ 15%, węzłów jest 13 zamiast 0 (Jonas Mekas, Experimental film, Tony Conrad…).
@@ -55,8 +58,8 @@ Na start:
 3. Podgląd: preview_start {name: "zakamarki"}; w karcie fetch('/README.md', {cache:'no-store'}) = 200.
 
 Zadanie — etap 5a, ciąg dalszy:
-1. Zapytaj, jak v33–v37 działają na telefonie i czy pojawiły się Węzły. Poprawki przed nowymi rzeczami.
-2. Weź mój wybór z nowe-slowa.html (jeśli go nie podałam, otwórz makietę i zapytaj) i wdroż pigułkę Hasła: nowe hasła i sprawdzane słowa.
+1. Zapytaj, jak v33–v38 działają na telefonie i czy pojawiły się Węzły. Poprawki przed nowymi rzeczami.
+2. Weź mój wybór z tlumaczenia.html (forma i kolor; jeśli go nie podałam, otwórz makietę i zapytaj) i wdroż kafel Tłumaczenia w pigułce Hasła.
 3. Następne z planu: brzeg i gęstość mapy linków. Najpierw test powtórzeń, potem kilka opcji na każdą pozycję (skill dataviz), z informacją, skąd to w planie i dlaczego ta forma; policz kontrast kolorów. Makieta na mojej kopii (wczytuję plik sama), wdrożenie po moim wyborze. Aktualizuj „Gdzie jesteśmy” w docs/PLAN.md.
 Cztery kafle Tropów są odłożone — nie wdrażaj ich bez mojego słowa.
 

@@ -850,10 +850,11 @@ html[data-view="home"] main, html[data-view="highlights"] main, html[data-view="
 .st-path li.gap { color: var(--st-m); font-size: .9rem; }
 .st-path li.gap::before { left: 6px; top: 7px; width: 6px; height: 6px; }
 .st-hour { --st-b: #afa2f6; --st-i: #05094d; --st-m: #2f2a66; --st-a: #d0472f; }
-.st-svg .bar { fill: var(--st-i); fill-opacity: .8; } .st-svg .on .bar { fill: var(--st-a); fill-opacity: 1; }
+.st-new { --st-b: #fbdfea; --st-i: #05094d; --st-m: #5a4470; --st-a: #05094d; --st-bar: #d0472f; --st-bar-o: 1; }   /* kontrast: słupki 3,6, wyróżniony 14,6 */
+.st-svg .bar { fill: var(--st-bar, var(--st-i)); fill-opacity: var(--st-bar-o, .8); } .st-svg .on .bar { fill: var(--st-a); fill-opacity: 1; }
 .st-svg .axis { stroke: var(--st-i); stroke-opacity: .45; stroke-width: 1.5; fill: none; }
-.st-svg [data-band] { cursor: pointer; outline: none; }
-.st-svg [data-band]:focus-visible .bar { stroke: var(--st-i); stroke-width: 2.5; }
+.st-svg [data-band], .st-svg [data-week] { cursor: pointer; outline: none; }
+.st-svg [data-band]:focus-visible .bar, .st-svg [data-week]:focus-visible .bar { stroke: var(--st-i); stroke-width: 2.5; }
 /* „i”: podpis na rysunku, reszta przygaszona, pod spodem tylko „od kiedy” */
 .st-svg .dim { opacity: .24; }
 .st-svg .later { opacity: .45; }
