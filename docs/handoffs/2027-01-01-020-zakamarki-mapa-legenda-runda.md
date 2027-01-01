@@ -1,8 +1,8 @@
 # Handoff: Zakamarki — mapa tropu (v33), dzienny czas czytania i nazwy kolorów (v34), znak Statystyk (v35), Pora dnia (v36)
 
 **Data:** 2027-01-01
-**Stan:** `zakamarki-v39` na `main`. Baza v5, kopia v5 (doszło pole `hlNames`; starsze pliki wczytują się bez zmian).
-**Następny krok:** jej wybór w `.drafts/makiety/tlumaczenia-lzej.html`.
+**Stan:** `zakamarki-v40` na `main`. Baza v5, kopia v5 (doszło pole `hlNames`; starsze pliki wczytują się bez zmian).
+**Następny krok:** jej wybór w `.drafts/makiety/mapa-linkow.html`.
 
 ## Wdrożone (v33), z jej uwag z telefonu
 - **Mapa tropu, „na później”:** żółty kwadrat dostaje każde hasło czekające na półce, także otwarte. Przyczyna: znak i napis miały osobne warunki; teraz decyduje `stepMark()`, z której korzystają też kropki tropów na starcie.
@@ -34,8 +34,11 @@ Przeczytane akapity jako druga liczba w Czasie czytania (`statTile(…, also)`);
 ## Wdrożone (v38)
 Pigułka Hasła z kaflem Nowe hasła (`newTile()`, róż). Wspólna funkcja słupków `barSvg()`, korzysta z niej też Pora dnia. `readingDay()`, `monday()`, `weekRange()` wspólne dla kafli.
 
+## Wdrożone (v39–v40)
+Kontrast wszystkich kafli i jego kontrola w `tools/check.mjs`. Kafel Tłumaczenia (`wordsTile()`), pigułka Hasła gotowa.
+
 ## Czeka na jej wybór
-`.drafts/makiety/tlumaczenia-lzej.html`: trzy lżejsze wersje pasków na lawendzie, polecam A. W v39 poprawiony kontrast wszystkich kafli i kontrola w `tools/check.mjs`. Dane: magazyn `words`, słowa i zwroty, jedno wystąpienie na hasło. Zasada: nic się nie powtarza, przegląd całego planu w `docs/PLAN.md`, „Gdzie jesteśmy”.
+`.drafts/makiety/mapa-linkow.html` (dane przykładowe: linków nie ma w pliku kopii): (1) W zasięgu jednego linku A–C, polecam B; (2) Połączone hasła A–C, polecam C. Dane w aplikacji: magazyn `links` (`links.load()`, `backfillLinks()`, `canon()`), liczyć dopiero po wejściu w pigułkę. Zasady: `CLAUDE.md`, „Jak prowadzić rundę”.
 
 ## Węzły — jak je zobaczyć
 Węzeł wymaga linków z 3 różnych rodzin tropów. Policzone `computeNodes()` na tropie z jej ekranu (dane z bieżącej Wikipedii): po dodaniu **Anthology Film Archives** i **Underground film**, każde jako osobny trop ze startu i przeczytane w ≥ 15%, węzłów jest 13 zamiast 0 (Jonas Mekas, Experimental film, Tony Conrad…).
@@ -53,14 +56,14 @@ Węzeł wymaga linków z 3 różnych rodzin tropów. Policzone `computeNodes()` 
 Pracujemy nad Zakamarkami: osobistym czytnikiem angielskiej Wikipedii (PWA, czysty HTML/CSS/JS, bez frameworka, GitHub Pages). Repozytorium: ~/Projekty/zakamarki (push na main = wdrożenie; hook pre-push uruchamia tools/check.mjs).
 
 Na start:
-1. Wywołaj skill task-observer (dziennik: ~/Projekty/.task-observer/observation-log.md); obserwacje OPEN stosuj, zwłaszcza O13–O45.
+1. Wywołaj skill task-observer (dziennik: ~/Projekty/.task-observer/observation-log.md); obserwacje OPEN stosuj, zwłaszcza O13–O46.
 2. Obowiązuje NAJNOWSZY handoff w docs/handoffs (przy pisaniu tego promptu: 020). Przeczytaj go razem z CLAUDE.md, docs/STYL.md („Wygoda i ilość treści”, „Statystyki”) i docs/STATYSTYKI.md. git status, git log -5.
 3. Podgląd: preview_start {name: "zakamarki"}; w karcie fetch('/README.md', {cache:'no-store'}) = 200.
 
 Zadanie — etap 5a, ciąg dalszy:
-1. Zapytaj, jak v33–v39 działają na telefonie i czy pojawiły się Węzły. Poprawki przed nowymi rzeczami.
-2. Weź mój wybór z tlumaczenia-lzej.html (A–C, lawenda; jeśli go nie podałam, otwórz makietę i zapytaj) i wdroż kafel Tłumaczenia w pigułce Hasła.
-3. Następne z planu: brzeg i gęstość mapy linków. Najpierw test powtórzeń, potem kilka opcji na każdą pozycję (skill dataviz), z informacją, skąd to w planie i dlaczego ta forma; policz kontrast kolorów. Makieta na mojej kopii (wczytuję plik sama), wdrożenie po moim wyborze. Aktualizuj „Gdzie jesteśmy” w docs/PLAN.md.
+1. Zapytaj, jak v33–v40 działają na telefonie i czy pojawiły się Węzły. Poprawki przed nowymi rzeczami.
+2. Weź mój wybór z mapa-linkow.html (jeśli go nie podałam, otwórz makietę i zapytaj) i wdroż pigułkę Mapa linków.
+3. Następne z planu: etap 5c, tematyka (Wikidata: epoki, miejsca, rodzaje, ludzie). Najpierw test powtórzeń, potem kilka opcji na każdą pozycję (skill dataviz, referencje 19 i 20), z informacją, skąd to w planie i dlaczego ta forma; policz kontrast wszystkich tekstów. Wdrożenie po moim wyborze. Aktualizuj „Gdzie jesteśmy” w docs/PLAN.md i mapę kolorów w docs/STYL.md.
 Cztery kafle Tropów są odłożone — nie wdrażaj ich bez mojego słowa.
 
 Zasady: po polsku, krótko, wygoda używania zawsze obok wyglądu, mało tekstu i symboli naraz, jedno słowo na jeden stan. Opcje próbką, kształtem, położeniem. Makiety tylko z serwera, sprawdzone w 375 px i nocą. Uwagi z używania zapisuj jako zasady. Każdą odpowiedź kończ sekcją „Dalej”. Nigdy nie commituj moich danych ani plików kopii. Przy zmianie plików aplikacji podbij CACHE; przy zmianie schematu bazy DB_VERSION, migracja, BACKUP_VERSION i przypomnienie o kopii. Na koniec handoff z promptem, aktualizacja PLAN/STYL, commit, push; pokaż obserwacje task-observer.
