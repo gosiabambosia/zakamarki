@@ -589,9 +589,9 @@ main { padding: 6px var(--gutter) 48px; }
 .map-svg .ml.j { stroke-dasharray: 3 4; }
 .map-svg { pointer-events: none; }
 .map-row { display: flex; align-items: center; gap: 9px; height: 40px; padding-right: 10px; border-radius: 12px; color: var(--fg); text-decoration: none; }
-.map-row .mk, .st-go .mk { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--fg); }
-.map-row .mk.done, .st-go .mk.done { background: var(--fg); }
-.map-row .mk.open, .st-go .mk.open { width: 7px; height: 7px; border: 0; background: var(--muted); margin: 0 2px; }
+.map-row .mk { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--fg); }
+.map-row .mk.done { background: var(--fg); }
+.map-row .mk.open { width: 7px; height: 7px; border: 0; background: var(--muted); margin: 0 2px; }
 .map-row .nm { min-width: 0; font-size: 1rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .map-row.now { background: color-mix(in srgb, var(--pop-pink) 55%, transparent); }
 .map-row.now .nm { font-weight: 700; }
@@ -606,7 +606,7 @@ main { padding: 6px var(--gutter) 48px; }
   font: inherit; font-size: 1.25rem; line-height: 1; color: var(--muted);
 }
 .map-x:disabled { visibility: hidden; }
-.map-row .mk.plan, .st-go .mk.plan { border-color: var(--pop-mustard); background: var(--pop-mustard); border-radius: 3px; }
+.map-row .mk.plan { border-color: var(--pop-mustard); background: var(--pop-mustard); border-radius: 3px; }
 .map-row.plan .nm { color: var(--muted); }
 .map-head { min-height: 32px; align-items: center; }
 .map-undo {
@@ -845,15 +845,13 @@ html[data-view="home"] main, html[data-view="highlights"] main, html[data-view="
 .st-path li:not(:last-child)::after { content: ""; position: absolute; left: 7.8px; top: 14px; bottom: -6px; width: 2.4px; background: var(--st-i); }
 .st-path li.gap { color: var(--st-m); font-size: .9rem; }
 .st-path li.gap::before { left: 6px; top: 7px; width: 6px; height: 6px; }
-.st-hl { --st-b: var(--surface); --st-i: var(--fg); --st-m: var(--muted); box-shadow: inset 0 0 0 1.5px var(--rule); }
-.st-hls { display: grid; gap: 9px; }
-.st-hlb { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
-.st-hlb:disabled { cursor: default; }
-.st-hlb u { flex: none; box-sizing: border-box; height: 34px; min-width: max-content; padding: 0 11px; border-radius: 9px; background: var(--c); color: #05094d; line-height: 34px; text-decoration: none; white-space: nowrap; }
-.st-go { list-style: none; margin: -3px 0 4px; padding: 0 0 0 11px; }
-.st-go a { display: flex; align-items: center; gap: 9px; min-height: 40px; color: inherit; font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
+.st-hour { --st-b: #afa2f6; --st-i: #05094d; --st-m: #2f2a66; --st-a: #d0472f; }
+.st-svg .bar { fill: var(--st-i); fill-opacity: .8; } .st-svg .on .bar { fill: var(--st-a); fill-opacity: 1; }
+.st-svg .axis { stroke: var(--st-i); stroke-opacity: .45; stroke-width: 1.5; fill: none; }
+.st-svg [data-band] { cursor: pointer; outline: none; }
+.st-svg [data-band]:focus-visible .bar { stroke: var(--st-i); stroke-width: 2.5; }
 /* „i”: podpis na rysunku, reszta przygaszona, pod spodem tylko „od kiedy” */
-.st-svg .dim, .st-hlb.dim { opacity: .24; }
+.st-svg .dim { opacity: .24; }
 .st-svg .later { opacity: .45; }
 .st-call { pointer-events: none; }
 .st-call path { stroke: var(--st-i); stroke-width: 2; }
@@ -900,7 +898,7 @@ html[data-view="home"] main, html[data-view="highlights"] main, html[data-view="
 .names-list i { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--c); }
 .names-list input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 10px 14px; border-radius: 12px; border: 1.5px solid var(--rule); background: var(--bg); color: var(--fg); }
 /* kółka kolorów (pasek zaznaczenia, filtr): ten sam kolor co zakreślenie */
-.hc.c1, .hf.c1, .names-list .c1, .st-hl .c1 { --c: var(--hl-1); } .hc.c2, .hf.c2, .names-list .c2, .st-hl .c2 { --c: var(--hl-2); } .hc.c3, .hf.c3, .names-list .c3, .st-hl .c3 { --c: var(--hl-3); } .hc.c4, .hf.c4, .names-list .c4, .st-hl .c4 { --c: var(--hl-4); } .hc.c5, .hf.c5, .names-list .c5, .st-hl .c5 { --c: var(--hl-5); }
+.hc.c1, .hf.c1, .names-list .c1 { --c: var(--hl-1); } .hc.c2, .hf.c2, .names-list .c2 { --c: var(--hl-2); } .hc.c3, .hf.c3, .names-list .c3 { --c: var(--hl-3); } .hc.c4, .hf.c4, .names-list .c4 { --c: var(--hl-4); } .hc.c5, .hf.c5, .names-list .c5 { --c: var(--hl-5); }
 
 /* ——— Trop i Węzły (etap 4) ———
    Lista (N1): okładka, tytuł, jedna nazwa w linijce (dzień + hasło, „+k” = ile jeszcze), wielka kobaltowa liczba.

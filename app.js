@@ -3146,7 +3146,7 @@ const num1 = (x) => (Math.round(x * 10) / 10).toLocaleString('pl-PL');
 // Ułamek → dopełniacz („2,6 godziny”, „5,3 hasła”), całkowita → zwykła odmiana.
 const pluralNum = (x, one, few, many, frac) => { const r = Math.round(x * 10) / 10; return r % 1 ? frac : plural(r, one, few, many); };
 
-const stat = { group: 'czas', open: new Set(), cell: null, day: null, col: null };
+const stat = { group: 'czas', open: new Set(), cell: null, day: null, band: null };
 
 const CALENDAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
 function statTile(id, title, big, unit, small, body, since) {
@@ -3233,6 +3233,48 @@ function heatTile() {
     picked ? `${WD_LONG[weekday(stat.cell)]}, ${longDay(stat.cell)}` : 'razem od ' + longDay(since), svg, since);
 }
 
+/* Pora dnia: przeciętny dzień. Słupek = 3 godziny, wysokość = średnio minut dziennie, liczone ze wszystkich
+   dni od początku pomiaru (także bez czytania). Oś od południa, więc noc stoi w środku. */
+const BANDS = 8, BAND_H = 24 / BANDS;
+function hourTile() {
+  const V = state.history.filter((v) => v.ms > 0);
+  if (!V.length) return null;
+  const since = V.reduce((m, v) => Math.min(m, v.at), Infinity), sum = Array(BANDS).fill(0);
+  for (const v of V) {                                                  // wizyta przez granicę pasma dzieli się na oba
+    for (let t = v.at, left = v.ms; left > 0;) {
+      const h = new Date(t).getHours(), next = new Date(t).setHours(h - h % BAND_H + BAND_H, 0, 0, 0);
+      const part = Math.max(1, Math.min(left, next - t));
+      sum[Math.floor(((h + 12) % 24) / BAND_H)] += part / 6e4;
+      t += part;
+      left -= part;
+    }
+  }
+  let days = 0;
+  for (let d = startOfDay(since); d <= Date.now(); d = addDays(d, 1)) days++;
+  const avg = sum.map((m) => m / days), max = Math.max(.1, ...avg);
+  const sel = stat.band ?? avg.indexOf(Math.max(...avg)), open = stat.open.has('hour');
+  const from = (i) => (12 + i * BAND_H) % 24, hours = (i) => `${from(i)}:00–${(from(i) + BAND_H) % 24}:00`;
+  const show = (m) => (m < 9.95 ? num1(m) : String(Math.round(m)));
+  const unit = (m) => (m < 9.95 ? pluralNum(m, 'minuta', 'minuty', 'minut', 'minuty') : plural(Math.round(m), 'minuta', 'minuty', 'minut'));
+
+  const W = 303 / BANDS, H = 150, TOP = 4;
+  const svg = svgEl('svg', { viewBox: `0 0 303 ${H + 36}`, class: 'st-svg' });
+  avg.forEach((m, i) => {
+    const h = Math.max(4, m / max * H);
+    const g = svgEl('g', { 'data-band': i, role: 'button', tabindex: 0, 'aria-label': `${hours(i)}: ${show(m)} ${unit(m)}`, class: i === sel ? 'on' : open ? 'dim' : '' }, svg);
+    svgEl('rect', { x: i * W, y: 0, width: W, height: H + 30, class: 'hit' }, g);
+    svgEl('rect', { x: i * W + 2.5, y: TOP + H - h, width: W - 5, height: h, rx: Math.min(7, h / 2), class: 'bar' }, g);
+  });
+  svgEl('path', { d: `M0 ${H + 10}H303`, class: 'axis' }, svg);
+  ['12:00', '18:00', '0:00', '6:00'].forEach((t, i) => {
+    svgEl('path', { d: `M${i * 2 * W + 1} ${H + 10}v6`, class: 'axis' }, svg);
+    svgEl('text', { x: i * 2 * W, y: H + 31 }, svg).textContent = t;
+  });
+  if (open) callout(svg, (sel + .5) * W, TOP + H - Math.min(H, Math.max(50, avg[sel] / max * H)) + 6, '3 godziny', false);
+
+  return statTile('hour', 'Pora dnia', show(avg[sel]), unit(avg[sel]) + ' dziennie', 'średnio ' + hours(sel), svg, since);
+}
+
 /* Dni tygodnia: rozeta, płatek = średnio różnych haseł w ten dzień. Liczy się hasło otwarte na ≥ 5 s albo
    z przeczytanym akapitem (mijane przy „wstecz” odpadają); PL i EN to jedno. Sprzed pomiaru czasu — każde. */
 const MIN_OPEN_MS = 5000;
@@ -3266,7 +3308,7 @@ function roseTile() {
 
   if (open) {
     const an = sel / 7 * 2 * Math.PI - Math.PI / 2, up = Math.sin(an) > .2;
-    callout(svg, CX + Math.cos(an) * 62, CY + Math.sin(an) * 62, 'dłuższy, czyli więcej haseł', up);
+    callout(svg, CX + Math.cos(an) * 78, CY + Math.sin(an) * (up ? 78 : 62), 'więcej haseł', up);
   }
 
   return statTile('rose', 'Dni tygodnia', num1(avg[sel]), `${pluralNum(avg[sel], 'hasło', 'hasła', 'haseł', 'hasła')} ${WD_PLURAL[sel]}`, 'średnio na dzień',
@@ -3304,59 +3346,10 @@ function farTile() {
     ol, Math.min(...paths.map((p) => p.start)));
 }
 
-/* Zakreślenia: pociągnięcie markera na kolor (z jej nazwą), długość = liczba zakreśleń. Stuknięcie w kolor
-   rozwija hasła, do których prowadzą zakreślone linki; znak stanu jak na mapie tropu = już otwarte. */
-const HL_GO = 5;
-function hlTile() {
-  const H = state.highlights;
-  if (!H.length) return null;
-  const by = [1, 2, 3, 4, 5].map((c) => {
-    const mine = H.filter((h) => h.color === c), to = new Map();
-    for (const h of mine) for (const t of new Set(h.links || [])) if (t !== h.title) to.set(t, (to.get(t) || 0) + 1);
-    return { c, n: mine.length, go: [...to].sort((a, b) => b[1] - a[1]).slice(0, HL_GO).map(([t]) => t) };
-  }).filter((x) => x.n);
-  const max = Math.max(...by.map((x) => x.n)), open = stat.open.has('hl');
-  const sel = stat.col ?? by.filter((x) => x.go.length).sort((a, b) => b.n - a.n)[0]?.c;
-  const box = node('div', 'st-hls');
-  for (const x of by) {
-    const b = node('button', 'st-hlb c' + x.c + (open && x.c !== sel ? ' dim' : ''));
-    b.type = 'button';
-    b.dataset.col = x.c;
-    b.disabled = !x.go.length;
-    b.setAttribute('aria-expanded', String(x.c === sel));
-    b.setAttribute('aria-label', `${hlLabel(x.c)}: ${x.n}`);
-    const u = node('u', null, hlName(x.c));
-    u.style.width = 14 + 72 * x.n / max + '%';
-    b.append(u, String(x.n));
-    box.append(b);
-    if (x.c !== sel || !x.go.length) continue;
-    if (open) box.append(node('span', 'st-pill', 'dokąd prowadzą linki'));
-    const ul = node('ul', 'st-go');
-    for (const t of x.go) {
-      const li = node('li'), a = node('a', null, '→ ' + shownTitle(t));
-      a.href = hrefFor(t);
-      a.lang = langOf(t);
-      const was = state.reads.has(t) || state.reads.has(state.twins.get(t));
-      if (was || isLater(t)) {
-        const mk = node('i', 'mk ' + stepMark(t));
-        mk.setAttribute('role', 'img');
-        mk.setAttribute('aria-label', MARK_NAMES[stepMark(t)]);
-        a.append(mk);
-      }
-      li.append(a);
-      ul.append(li);
-    }
-    box.append(ul);
-  }
-  return statTile('hl', 'Zakreślenia', H.length, plural(H.length, 'zakreślenie', 'zakreślenia', 'zakreśleń'),
-    by.length === 1 ? 'w jednym kolorze' : `w ${by.length} kolorach`, box, H[0].at);
-}
-
 // Kolejne grupy dochodzą tutaj razem ze swoimi kaflami.
 const STAT_GROUPS = [
-  { id: 'czas', name: 'Czas i rytm', tiles: [heatTile, roseTile] },
-  { id: 'tropy', name: 'Tropy', tiles: [farTile] },
-  { id: 'zakreslenia', name: 'Zakreślenia', tiles: [hlTile] }
+  { id: 'czas', name: 'Czas i rytm', tiles: [heatTile, hourTile, roseTile] },
+  { id: 'tropy', name: 'Tropy', tiles: [farTile] }
 ];
 function renderStats() {
   $('#st-pills').replaceChildren(...STAT_GROUPS.map((g) => {
@@ -3374,16 +3367,16 @@ function openStats() {
   document.title = 'Statystyki · Zakamarki';
   setProgress(0);
   window.scrollTo(0, 0);
-  stat.cell = stat.day = stat.col = null;
+  stat.cell = stat.day = stat.band = null;
   renderStats();
 }
 function statTap(target) {
-  const d = target.closest('[data-g], [data-i], [data-cell], [data-day], [data-col]')?.dataset;
+  const d = target.closest('[data-g], [data-i], [data-cell], [data-day], [data-band]')?.dataset;
   if (!d) return false;
-  if (d.g) { stat.group = d.g; stat.cell = stat.day = stat.col = null; }
+  if (d.g) { stat.group = d.g; stat.cell = stat.day = stat.band = null; }
   else if (d.i) { if (!stat.open.delete(d.i)) stat.open.add(d.i); }
   else if (d.cell) stat.cell = stat.cell === Number(d.cell) ? null : Number(d.cell);
-  else if (d.col) stat.col = target.closest('[data-col]').getAttribute('aria-expanded') === 'true' ? 0 : Number(d.col);
+  else if (d.band) stat.band = stat.band === Number(d.band) ? null : Number(d.band);
   else stat.day = stat.day === Number(d.day) ? null : Number(d.day);
   renderStats();
   // Kafel rysuje się od nowa — fokus wraca na ten sam element (klawiatura, czytnik ekranu).
@@ -3393,7 +3386,7 @@ function statTap(target) {
 }
 $('#view-stats').addEventListener('click', (e) => statTap(e.target));
 $('#view-stats').addEventListener('keydown', (e) => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-day]') && statTap(e.target)) e.preventDefault();
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-day], [data-band]') && statTap(e.target)) e.preventDefault();
 });
 
 /* ——— routing: adres #/wiki/Tytuł otwiera artykuł; przycisk „wstecz” działa naturalnie ——— */
