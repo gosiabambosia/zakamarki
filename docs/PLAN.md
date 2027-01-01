@@ -2,7 +2,7 @@
 
 ## Gdzie jesteśmy (aktualizuj przy każdej rundzie; stan: 2027-01-01, v42)
 
-**Etap 5a (statystyki z własnego śladu) gotowy**, poza odłożonymi kaflami Tropów. **Teraz: 5c, tematyka (Wikidata): dane sprawdzone, opcje w `.drafts/makiety/tematyka.html`, czeka na jej wybór** (obok wyboru kolorów plansz). Pozycje pochodzą z jej wyboru 25 statystyk (`docs/STATYSTYKI.md`). Kolumna „Gdzie to już widać” = test powtórzeń: jeśli odpowiedź jest na innym ekranie, pozycja wypada.
+**Etap 5a (statystyki z własnego śladu) gotowy**, poza odłożonymi kaflami Tropów. **Teraz: 5c, tematyka (Wikidata): dane sprawdzone, opcje w `.drafts/makiety/tematyka.html`, czeka na jej wybór.** Nic z 5c nie jest jeszcze w aplikacji. Pozycje pochodzą z jej wyboru 25 statystyk (`docs/STATYSTYKI.md`). Kolumna „Gdzie to już widać” = test powtórzeń: jeśli odpowiedź jest na innym ekranie, pozycja wypada.
 
 | Statystyka | Stan | Gdzie to już widać |
 |---|---|---|
