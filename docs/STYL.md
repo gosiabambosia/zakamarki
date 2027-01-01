@@ -144,11 +144,11 @@ Ciepła, wnętrzarska, redakcyjna: duża pewna typografia, kremowa baza z granat
 - **Statystyka nie powtarza innego ekranu:** kafel Zakreślenia (v34) usunięty w v36, bo to samo jest w zakładce Zakreślenia.
 - **Ikony paska (v36):** wszystkie pełne. Biblioteka: trzy pełne grzbiety z wyciętym paskiem i różną wysokością (bez paska wyglądały jak słupki), powierzchnia 244.
 - **System statystyk (jej brief, 2027-01-01): czytelne, funkcjonalne, niebanalne, bez udziwniania; spójny system, nie zbiór kart; forma wynika z danych:**
-  - *suma* → sama liczba, bez wykresu; *zmiana w czasie* → tygodnie w rzędach, z góry na dół, liczba po prawej; *pora doby* → słupki w prawo, od południa; *dni tygodnia* → rozeta; *droga* → nić; *rzeczy do zrobienia* → lista z nazwami i paskiem postępu, stuknięcie otwiera hasło.
+  - *suma* → sama liczba, **dołączona do pokrewnego kafla, nigdy osobny kafel** (jej zasada: „zrobi się chaos”); *zmiana w czasie* → tygodnie w rzędach, z góry na dół, liczba po prawej; *pora doby* → słupki w prawo, od południa; *dni tygodnia* → rozeta; *droga* → nić; *rzeczy do zrobienia* → lista z nazwami i paskiem postępu, stuknięcie otwiera hasło.
   - Stała kolejność w kaflu: tytuł, jedna liczba z podpisem, forma. Duża liczba zawsze mówi o wyróżnionym elemencie.
   - Zwykłe elementy lekko przygaszone (80%), wyróżniony w jednym kontrastowym kolorze kafla. Kolor kafla odróżnia pytania, nie koduje wartości.
   - Element, który nic nie mówi, wypada.
-- **Hasła, czeka na wybór (`.drafts/makiety/hasla.html`):** Przeczytane akapity (sama liczba i średnia na hasło, róż), Nowe hasła (tygodnie w rzędach, musztarda), Zostawione w połowie (bez czytania od ponad tygodnia, od najbliższych końca, kobalt).
+- **Hasła, czeka na wybór (`.drafts/makiety/hasla-opcje.html`):** (1) Nowe hasła: A słupki, B tygodnie w rzędach, C linia rosnącej sumy (łączy `nowe` i `wzrost`), D słupki nowe + powroty; (2) Zostawione w połowie: A lista z postępem, B paski tego, co zostało, C tabela z liczbą dni, D jedno hasło naraz; (3) Przeczytane akapity bez własnego kafla, w Czasie czytania: A druga liczba obok godzin, B przełącznik czas / akapity, C zdanie pod rysunkiem. Pierwsza wersja z osobnym kaflem akapitów odrzucona.
 - **Pasek postępu czytania** w kobalcie `--pop-cobalt` (v29; wcześniej tęczowy gradient ze starej palety).
 
 ### Czytelność ponad wszystko w czytniku

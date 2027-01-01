@@ -1,5 +1,24 @@
 # Zakamarki — koncepcja i plan
 
+## Gdzie jesteśmy (aktualizuj przy każdej rundzie; stan: 2027-01-01, v36)
+
+**Teraz: etap 5a, statystyki z własnego śladu → pigułka Hasła.** Pozycje pochodzą z jej wyboru 25 statystyk (`docs/STATYSTYKI.md`).
+
+| Pigułka | Statystyka | Stan |
+|---|---|---|
+| Czas i rytm | czas czytania, pora dnia, dni tygodnia | ✅ w aplikacji |
+| | kalendarz (dni z czytaniem, serie) | częściowo zawarty w Czasie czytania; serie do decyzji |
+| Tropy | najdalej od początku | ✅ w aplikacji |
+| | tropy, długość, kształt, mosty | ⏸ odłożone, bez jej słowa nie wdrażać |
+| **Hasła** | **nowe hasła, zostawione w połowie, przeczytane akapity** | **🔶 wybiera z opcji: `.drafts/makiety/hasla-opcje.html`** |
+| Półki | Na później, sprawdzane słowa | następne |
+| | zakreślenia, dokąd prowadzą | ✖ powtarzały zakładkę Zakreślenia (usunięte w v36) |
+| Mapa linków | węzły, brzeg, gęstość, wzrost | potem; węzły mają już swój ekran, sprawdzić, czy nie powtórzenie |
+| Tematyka (5c) | epoki, miejsca, rodzaje, ludzie | potem, wymaga Wikidata |
+| Wikipedia | kategorie, niszowość | potem, nowe zapytania |
+
+Dalej: 5b Atlas → 6 Przejścia, Osobliwości, Parametry → 7 Myślnia.
+
 ## Model: mapa zamiast listy
 
 Czytanie to rosnący podgraf Wikipedii z trzema strefami: **przeczytane**, **krawędź** (nieprzeczytane hasła, do których prowadzą linki z przeczytanych) i **reszta**. Każda rekomendacja to operacja na tej mapie i pokazuje swoje uzasadnienie, np. „4 z przeczytanych linkuje tutaj · 31 wersji językowych · 212 przypisów · ~900 wyświetleń/mies.”.
@@ -55,7 +74,7 @@ Kolejność od 2026-11-22: 1–4 ✅ → 8 ✅ (paleta, nazwa, logo) → **5 (5a
    - **(b) w toku (2026-11-22, sesja 016):** próbnik form na jej kopii (10 kafli, `.drafts/makiety/statystyki-probnik.html`) → jej prośba: najpierw **lista statystyk „co mierzą”** do zaznaczenia (42 pozycje w 7 grupach, ze źródłem danych i „od kiedy”; `.drafts/makiety/statystyki-lista.html`), wygląd wybieramy potem razem. **Jej wybór (2026-11-22): 25 z 42 — pełna lista opcji, wybór i podział na kolejność budowy w `docs/STATYSTYKI.md`** (opcje zostają, może coś dodać). Część pozycji wymaga **nowego zapisu** (wznowienia tropów, czas na Na później, sprawdzane słowa) albo nowych zapytań (5c Wikidata; kategorie, niszowość, długość w słowach, wiek hasła).
    - **Sesja 017 (2026-11-23):** układ ekranu = pigułki grup u góry (jedna grupa naraz); Czas i rytm: heatmapa (do przerobienia, mniej pustych kratek) + rozeta; kalendarz i pozostałe grupy grupy 1 (Tropy, Hasła, Półki) — następne sesje. Zapis `słowa` (nowy magazyn) jeszcze niezrobiony. Szczegóły: `docs/STYL.md` (Statystyki), handoff 017.
    - **Sesja 018 (2026-12-23, `zakamarki-v30`, baza v5, kopia v5):** ✅ zapis `słowa` (magazyn `words`); do tego porządek w tropach po jej uwagach z czytania (PL/EN jako jeden krok, jedno hasło = jedno miejsce w tropie, usuwanie z mapy, Na później na mapie, „Czytam” po prawdziwym czytaniu, pasek przy przewijaniu w górę). Heatmapa wybrana: wiersz = tydzień. Kolory kafli „Czasu i rytmu” wybrane; kafle uproszczone (`.drafts/makiety/statystyki-kafle.html`) przyjęte jako wzór dla następnych pigułek. Tropy: z pięciu propozycji na razie tylko „Najdalej od początku”. **✅ Ekran Statystyki wdrożony (`zakamarki-v32`, `#/statystyki`)** z trzema kaflami. Dalej: Hasła, Półki i zakreślenia, znak czwartego kółka. Szczegóły: handoffy 018 i 019.
-   - **Sesja 020 (2027-01-01, `zakamarki-v33`):** poprawki mapy tropu z jej używania (żółty kwadrat, legenda u góry, nazwy jak na półkach), gwiazda jako znak Węzłów. **`zakamarki-v34`:** Czas czytania z kafelkiem = dzień, „i” podpisane na rysunku, własne nazwy kolorów zakreślaczy, kafel Zakreślenia. **`zakamarki-v35`:** znak Statystyk = koło z wycinkiem. **`zakamarki-v36`:** kafel Pora dnia, bez kafla Zakreślenia, pełna ikona Biblioteki. Czeka na wybór: pigułka Hasła (`.drafts/makiety/hasla.html`). Potem: Na później i sprawdzane słowa, Mapa linków, dalej 5c (Wikidata). Szczegóły: handoff 020.
+   - **Sesja 020 (2027-01-01, `zakamarki-v33`):** poprawki mapy tropu z jej używania (żółty kwadrat, legenda u góry, nazwy jak na półkach), gwiazda jako znak Węzłów. **`zakamarki-v34`:** Czas czytania z kafelkiem = dzień, „i” podpisane na rysunku, własne nazwy kolorów zakreślaczy, kafel Zakreślenia. **`zakamarki-v35`:** znak Statystyk = koło z wycinkiem. **`zakamarki-v36`:** kafel Pora dnia, bez kafla Zakreślenia, pełna ikona Biblioteki. Czeka na wybór: pigułka Hasła (`.drafts/makiety/hasla-opcje.html`). Potem: Na później i sprawdzane słowa, Mapa linków, dalej 5c (Wikidata). Szczegóły: handoff 020.
    - **Do ustalenia dalej** (jedna decyzja naraz, makiety na prawdziwych danych; gust → próbnik): (a) podział na 5a *Statystyki z własnego śladu* (bez nowych zapytań: czas i akapity z wizyt, tropy, półki, zakreślenia, kalendarz) i 5b *Atlas* (mapa podgrafu: układ siłowy + regiony) oraz 5c *Wikidata* (epoka, miejsce, rodzaj hasła — `pageprops` → `wbgetentities` po 50); (b) które 3–5 statystyk najpierw; (c) gdzie się pokazują (czwarte kółko w dolnym pasku); (d) Atlas: własny układ czy biblioteka z CDN (przypięta wersja); nazwy regionów — jej czy Claude'a.
    - Z etapu 4: forma „wiersze zbiegające się w liczbie” jako wzór dla najgęstszych węzłów; filtr ogólników w Węzłach (kraje, miasta, wojny) po rodzaju hasła z 5c.
 6. **Przejścia, Osobliwości, Parametry.** Przed startem sprawdzić CORS Lift Wing (niżej).
