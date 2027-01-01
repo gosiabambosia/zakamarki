@@ -1,6 +1,6 @@
 # Zakamarki — koncepcja i plan
 
-## Gdzie jesteśmy (aktualizuj przy każdej rundzie; stan: 2027-01-01, v38)
+## Gdzie jesteśmy (aktualizuj przy każdej rundzie; stan: 2027-01-01, v39)
 
 **Teraz: etap 5a, statystyki z własnego śladu → pigułka Hasła, ostatnia pozycja: tłumaczenia (sprawdzane słowa).** Pozycje pochodzą z jej wyboru 25 statystyk (`docs/STATYSTYKI.md`). Kolumna „Gdzie to już widać” = test powtórzeń: jeśli odpowiedź jest na innym ekranie, pozycja wypada.
 
@@ -11,7 +11,7 @@
 | dni tygodnia | ✅ v32 | nigdzie (liczy hasła, nie minuty) |
 | najdalej od początku | ✅ v32 | nigdzie |
 | nowe hasła w tygodniach | ✅ v38 | start ma tylko bieżący tydzień i sumę |
-| **tłumaczenia** (sprawdzane słowa) | **🔶 wybiera formę i kolor: `.drafts/makiety/tlumaczenia.html`** | nigdzie |
+| **tłumaczenia** (sprawdzane słowa) | **🔶 paski i lawenda wybrane, wybiera lżejszą wersję: `.drafts/makiety/tlumaczenia-lzej.html`** | nigdzie |
 | brzeg mapy, gęstość mapy | następne | nigdzie |
 | epoki, miejsca, rodzaje, ludzie (5c, Wikidata) | potem | nigdzie |
 | kategorie, niszowość | potem | kategorie mogą powtórzyć „rodzaje” z 5c — rozstrzygnąć po 5c |

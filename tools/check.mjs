@@ -66,6 +66,27 @@ const leaks = toShip.filter((f) => /"app"\s*:\s*"zakamarki"/.test(readFileSync(f
 if (leaks.length) bad(`pliki wyglądają na kopię zapasową z danymi — nie wysyłaj: ${leaks.join(', ')}`);
 else ok('brak plików kopii zapasowej w repo');
 
+// 6. Kontrast kafli statystyk: tekst i podpisy co najmniej 6:1, słupki i wyróżnione co najmniej 3:1 do tła.
+const css = readFileSync('style.css', 'utf8');
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const lum = (c) => c.map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const weak = [];
+let tiles = 0;
+for (const [, name, body] of css.matchAll(/\.st-(\w+) \{([^}]*--st-b:[^}]*)\}/g)) {
+  const v = Object.fromEntries([...body.matchAll(/--st-([\w-]+):\s*(#[0-9a-f]{6}|[\d.]+)/gi)].map((m) => [m[1], m[2]]));
+  if (!v.b || !v.i) { weak.push(`.st-${name}: kolory --st-b i --st-i podaj jako #rrggbb`); continue; }
+  tiles++;
+  const bg = rgb(v.b), o = Number(v['bar-o'] ?? 0.8);
+  const bar = rgb(v.bar || v.i).map((x, i) => x * o + bg[i] * (1 - o));
+  for (const [what, col, min] of [['tekst', rgb(v.i), 6], ['podpisy', rgb(v.m || v.i), 6], ['słupki', bar, 3], ...(v.a ? [['wyróżnione', rgb(v.a), 3]] : [])]) {
+    const q = ratio(bg, col);
+    if (q < min) weak.push(`.st-${name}: ${what} ${q.toFixed(1)}:1, potrzeba ${min}:1`);
+  }
+}
+if (weak.length) bad('za słaby kontrast w kaflach statystyk:\n    ' + weak.join('\n    '));
+else ok(`kontrast kafli statystyk (${tiles})`);
+
 console.log('');
 for (const n of notes) console.log('! ' + n);
 if (problems.length) { console.log(`\n${problems.length} do poprawienia przed pushem.`); process.exit(1); }

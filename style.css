@@ -801,7 +801,9 @@ html[data-view="home"] .dock [data-v="home"], html[data-view="highlights"] .dock
 html[data-view="home"] main, html[data-view="highlights"] main, html[data-view="nodes"] main, html[data-view="stats"] main { padding-bottom: 110px; }
 
 /* ——— ekran Statystyki (5a): kafel = pełne pole koloru, tytuł, jedna liczba, rysunek ———
-   --st-b tło, --st-i tekst, --st-m podpisy, --st-a wyróżnione. Kolory heatmapy i rozety wybrane przez nią 2026-12-23. */
+   --st-b tło, --st-i tekst, --st-m podpisy, --st-a wyróżnione, --st-bar słupki.
+   KONTRAST (pilnuje tools/check.mjs): tekst i podpisy ≥ 6:1, słupki i wyróżnione ≥ 3:1 do tła kafla.
+   Podpis ma kolor tekstu; hierarchię robi wielkość i grubość, nie bladość. */
 .st-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 8px var(--gutter) 4px; }
 .st-pills::-webkit-scrollbar { display: none; }
 .st-pills button {
@@ -814,8 +816,8 @@ html[data-view="home"] main, html[data-view="highlights"] main, html[data-view="
 .st-tiles .empty { grid-column: 1 / -1; }
 .st-tile { position: relative; min-width: 0; border-radius: var(--radius); padding: 18px 18px 20px; background: var(--st-b); color: var(--st-i); }
 .st-heat { --st-b: #05094d; --st-i: #fffcf5; --st-m: #b9b8c6; --h0: #1e2255; --h1: #634d38; --h2: #93702d; --h3: #d6a11e; --h4: #f6b3d3; }
-.st-rose { --st-b: #d0472f; --st-i: #fffcf5; --st-m: #ffe6dc; --st-a: #d6a11e; --st-star: #05094d; }
-.st-far { --st-b: #f6b3d3; --st-i: #05094d; --st-m: #4a3464; --st-a: #d0472f; }
+.st-rose { --st-b: #ad331e; --st-i: #fffcf5; --st-m: #fffcf5; --st-a: #e9b640; --st-star: #05094d; }
+.st-far { --st-b: #f6b3d3; --st-i: #05094d; --st-m: #05094d; --st-a: #a02e1a; }
 :root[data-scheme="dark"] .st-heat { box-shadow: inset 0 0 0 1.5px var(--rule); }   /* granat na granacie: cienki obrys */
 .st-tile h2 { margin: 0; padding-right: 36px; font-size: 1.05rem; font-weight: 600; line-height: 1.3; }
 .st-i { position: absolute; right: 6px; top: 6px; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; display: grid; place-items: center; }
@@ -849,8 +851,8 @@ html[data-view="home"] main, html[data-view="highlights"] main, html[data-view="
 .st-path li:not(:last-child)::after { content: ""; position: absolute; left: 7.8px; top: 14px; bottom: -6px; width: 2.4px; background: var(--st-i); }
 .st-path li.gap { color: var(--st-m); font-size: .9rem; }
 .st-path li.gap::before { left: 6px; top: 7px; width: 6px; height: 6px; }
-.st-hour { --st-b: #afa2f6; --st-i: #05094d; --st-m: #2f2a66; --st-a: #d0472f; }
-.st-new { --st-b: #fbdfea; --st-i: #05094d; --st-m: #5a4470; --st-a: #05094d; --st-bar: #d0472f; --st-bar-o: 1; }   /* kontrast: słupki 3,6, wyróżniony 14,6 */
+.st-hour { --st-b: #afa2f6; --st-i: #05094d; --st-m: #05094d; --st-a: #a02e1a; }
+.st-new { --st-b: #fbdfea; --st-i: #05094d; --st-m: #05094d; --st-a: #05094d; --st-bar: #d0472f; --st-bar-o: 1; }   /* kontrast: słupki 3,6, wyróżniony 14,6 */
 .st-svg .bar { fill: var(--st-bar, var(--st-i)); fill-opacity: var(--st-bar-o, .8); } .st-svg .on .bar { fill: var(--st-a); fill-opacity: 1; }
 .st-svg .axis { stroke: var(--st-i); stroke-opacity: .45; stroke-width: 1.5; fill: none; }
 .st-svg [data-band], .st-svg [data-week] { cursor: pointer; outline: none; }
