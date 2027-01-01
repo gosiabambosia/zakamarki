@@ -857,6 +857,16 @@ html[data-view="home"] main, html[data-view="highlights"] main, html[data-view="
 .st-svg .axis { stroke: var(--st-i); stroke-opacity: .45; stroke-width: 1.5; fill: none; }
 .st-svg [data-band], .st-svg [data-week] { cursor: pointer; outline: none; }
 .st-svg [data-band]:focus-visible .bar, .st-svg [data-week]:focus-visible .bar { stroke: var(--st-i); stroke-width: 2.5; }
+.st-words { --st-b: #afa2f6; --st-i: #05094d; --st-m: #05094d; --st-a: #a02e1a; }
+.st-words-list { display: grid; }
+.st-row { display: block; width: 100%; min-height: 56px; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.st-row div { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.st-row i { height: 22px; min-width: 8px; border-radius: 7px; background: var(--st-i); opacity: .8; }
+.st-row.on i { background: var(--st-a); opacity: 1; }
+.st-row.dim { opacity: .24; }
+.st-pairs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px; margin: 4px 0 12px; line-height: 1.25; overflow-wrap: anywhere; }
+.st-pairs dt { font-weight: 600; } .st-pairs dd { margin: 0; font-weight: 500; }
+.st-more { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 /* „i”: podpis na rysunku, reszta przygaszona, pod spodem tylko „od kiedy” */
 .st-svg .dim { opacity: .24; }
 .st-svg .later { opacity: .45; }

@@ -3146,7 +3146,7 @@ const num1 = (x) => (Math.round(x * 10) / 10).toLocaleString('pl-PL');
 // Ułamek → dopełniacz („2,6 godziny”, „5,3 hasła”), całkowita → zwykła odmiana.
 const pluralNum = (x, one, few, many, frac) => { const r = Math.round(x * 10) / 10; return r % 1 ? frac : plural(r, one, few, many); };
 
-const stat = { group: 'czas', open: new Set(), cell: null, day: null, band: null, week: null };
+const stat = { group: 'czas', open: new Set(), cell: null, day: null, band: null, week: null, word: null, allWords: false };
 
 const CALENDAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
 // also = [liczba, jednostka]: druga miara tego samego, obok pierwszej (drobna liczba nie dostaje własnego kafla).
@@ -3356,6 +3356,48 @@ function newTile() {
     barSvg(vals, sel, stat.open.has('new'), 'week', (i) => weeks[i][0], (i) => `${weekRange(weeks[i][0])}: ${vals[i]} ${unit(vals[i])}`, ticks, 'jeden tydzień'), since);
 }
 
+/* Tłumaczenia: hasła, w których sprawdzała słowa i zwroty; długość paska = ile ich było. Słowa pokazują się
+   dopiero po stuknięciu w hasło. To samo słowo w tym samym haśle liczy się raz. */
+const WORDS_TOP = 5;
+function wordsTile() {
+  const by = new Map(), seen = new Set();
+  for (const w of [...state.words].sort((a, b) => b.at - a.at)) {
+    const q = w.base || w.q, id = q.toLowerCase() + '|' + w.title;
+    if (!w.title || seen.has(id)) continue;
+    seen.add(id);
+    if (!by.has(w.title)) by.set(w.title, []);
+    by.get(w.title).push({ q, pl: (w.pl || '–').split(' · ')[0] });
+  }
+  if (!seen.size) return null;
+  const all = [...by].sort((a, b) => b[1].length - a[1].length), max = all[0][1].length;
+  const list = stat.allWords ? all : all.slice(0, WORDS_TOP), open = stat.open.has('words');
+  const box = node('div', 'st-words-list');
+  list.forEach(([title, words], i) => {
+    const on = title === stat.word, b = node('button', 'st-row' + (on ? ' on' : open && i ? ' dim' : ''));
+    b.type = 'button';
+    b.dataset.word = title;
+    b.setAttribute('aria-expanded', String(on));
+    const name = node('span', null, shownTitle(title)), line = node('div'), bar = node('i');
+    name.lang = langOf(title);
+    bar.style.width = words.length / max * 86 + '%';
+    line.append(bar, String(words.length));
+    b.append(name, line);
+    box.append(b);
+    if (open && !i) box.append(node('span', 'st-pill', 'sprawdzone słowa i zwroty'));
+    if (!on) return;
+    const dl = node('dl', 'st-pairs');
+    for (const w of words) { const dt = node('dt', null, w.q); dt.lang = 'en'; dl.append(dt, node('dd', null, w.pl)); }
+    box.append(dl);
+  });
+  if (all.length > WORDS_TOP) {
+    const m = node('button', 'st-more', stat.allWords ? 'mniej' : `jeszcze ${all.length - WORDS_TOP}`);
+    m.type = 'button';
+    m.dataset.more = '1';
+    box.append(m);
+  }
+  return statTile('words', 'Tłumaczenia', seen.size, `w ${all.length} ${all.length === 1 ? 'haśle' : 'hasłach'}`, '', box, Math.min(...state.words.map((w) => w.at)));
+}
+
 /* Najdalej od początku: najdłuższa droga w drzewie tropu (tym samym co na mapie), z nazwami haseł.
    Trop = co najmniej dwa hasła. Przy remisie wygrywa trop zaczęty wcześniej; długa droga zwija środek. */
 const PATH_MAX = 6;
@@ -3390,7 +3432,7 @@ function farTile() {
 // Kolejne grupy dochodzą tutaj razem ze swoimi kaflami.
 const STAT_GROUPS = [
   { id: 'czas', name: 'Czas i rytm', tiles: [heatTile, hourTile, roseTile] },
-  { id: 'hasla', name: 'Hasła', tiles: [newTile] },
+  { id: 'hasla', name: 'Hasła', tiles: [newTile, wordsTile] },
   { id: 'tropy', name: 'Tropy', tiles: [farTile] }
 ];
 function renderStats() {
@@ -3409,22 +3451,24 @@ function openStats() {
   document.title = 'Statystyki · Zakamarki';
   setProgress(0);
   window.scrollTo(0, 0);
-  stat.cell = stat.day = stat.band = stat.week = null;
+  stat.cell = stat.day = stat.band = stat.week = stat.word = null;
   renderStats();
 }
 function statTap(target) {
-  const d = target.closest('[data-g], [data-i], [data-cell], [data-day], [data-band], [data-week]')?.dataset;
+  const d = target.closest('[data-g], [data-i], [data-cell], [data-day], [data-band], [data-week], [data-word], [data-more]')?.dataset;
   if (!d) return false;
-  if (d.g) { stat.group = d.g; stat.cell = stat.day = stat.band = stat.week = null; }
+  if (d.g) { stat.group = d.g; stat.cell = stat.day = stat.band = stat.week = stat.word = null; }
   else if (d.i) { if (!stat.open.delete(d.i)) stat.open.add(d.i); }
   else if (d.cell) stat.cell = stat.cell === Number(d.cell) ? null : Number(d.cell);
+  else if (d.word) stat.word = stat.word === d.word ? null : d.word;
+  else if (d.more) stat.allWords = !stat.allWords;
   else if (d.week) stat.week = stat.week === Number(d.week) ? null : Number(d.week);
   else if (d.band) stat.band = stat.band === Number(d.band) ? null : Number(d.band);
   else stat.day = stat.day === Number(d.day) ? null : Number(d.day);
   renderStats();
   // Kafel rysuje się od nowa — fokus wraca na ten sam element (klawiatura, czytnik ekranu).
   const [k, v] = Object.entries(d)[0];
-  $(`#view-stats [data-${k}="${v}"]`)?.focus?.({ preventScroll: true });
+  $(`#view-stats [data-${k}="${CSS.escape(v)}"]`)?.focus?.({ preventScroll: true });
   return true;
 }
 $('#view-stats').addEventListener('click', (e) => statTap(e.target));
