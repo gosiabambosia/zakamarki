@@ -12,7 +12,7 @@
 | najdalej od początku | ✅ v32 | nigdzie |
 | nowe hasła w tygodniach | ✅ v38 | start ma tylko bieżący tydzień i sumę |
 | tłumaczenia (sprawdzane słowa) | ✅ v40 | nigdzie |
-| **brzeg mapy, gęstość mapy** | **🔶 druga runda: `.drafts/makiety/mapa-linkow-2.html`** | nigdzie (konkretne cele: ekran Węzły; sieć tylko przeczytanych; Atlas 5b ma ją rozwinąć o nieprzeczytane i regiony, nie rysować drugi raz) |
+| **połączenia haseł** (gęstość), w nim brzeg mapy jako jedno zdanie | **🔶 wybiera wersję grafu: `.drafts/makiety/polaczenia.html`** | nigdzie (konkretne cele: ekran Węzły; sieć tylko przeczytanych; Atlas 5b ma ją rozwinąć o nieprzeczytane i regiony, nie rysować drugi raz) |
 | epoki, miejsca, rodzaje, ludzie (5c, Wikidata) | potem | nigdzie |
 | kategorie, niszowość | potem | kategorie mogą powtórzyć „rodzaje” z 5c — rozstrzygnąć po 5c |
 | tropy, długość, kształt, mosty | ⏸ odłożone, bez jej słowa nie wdrażać | po części mapa tropu |

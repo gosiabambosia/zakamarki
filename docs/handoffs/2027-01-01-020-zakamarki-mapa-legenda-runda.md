@@ -2,7 +2,7 @@
 
 **Data:** 2027-01-01
 **Stan:** `zakamarki-v40` na `main`. Baza v5, kopia v5 (doszło pole `hlNames`; starsze pliki wczytują się bez zmian).
-**Następny krok:** jej wybór w `.drafts/makiety/mapa-linkow-2.html`.
+**Następny krok:** jej wybór w `.drafts/makiety/polaczenia.html`.
 
 ## Wdrożone (v33), z jej uwag z telefonu
 - **Mapa tropu, „na później”:** żółty kwadrat dostaje każde hasło czekające na półce, także otwarte. Przyczyna: znak i napis miały osobne warunki; teraz decyduje `stepMark()`, z której korzystają też kropki tropów na starcie.
@@ -38,7 +38,7 @@ Pigułka Hasła z kaflem Nowe hasła (`newTile()`, róż). Wspólna funkcja słu
 Kontrast wszystkich kafli i jego kontrola w `tools/check.mjs`. Kafel Tłumaczenia (`wordsTile()`), pigułka Hasła gotowa.
 
 ## Czeka na jej wybór
-`.drafts/makiety/mapa-linkow-2.html` (prawdziwe linki 18 haseł): (1) Skąd najwięcej nowych haseł A–C i trzy zestawy kolorów, polecam C (dopisek w kaflu 2, bez osobnego kafla); (2) Jak łączą się Twoje hasła A–D, polecam A. Przy ponad ok. 20 hasłach sieć pokazuje najmocniej połączone. Dane w aplikacji: magazyn `links` (`links.load()`, `backfillLinks()`, `canon()`), liczyć dopiero po wejściu w pigułkę. Zasady: `CLAUDE.md`, „Jak prowadzić rundę”.
+`.drafts/makiety/polaczenia.html` (18 i 60 haseł, prawdziwe linki): A graf, B graf z kolorami grup, C okolica, D krąg, E bąble; polecam B. Nowe hasła jako zdanie w tym kaflu (jej wybór). Układ siłowy i grupy liczy `build()` w makiecie, 60 haseł ok. 0,1 s. Dane w aplikacji: magazyn `links` (`links.load()`, `backfillLinks()`, `canon()`), liczyć dopiero po wejściu w pigułkę. Zasady: `CLAUDE.md`, „Jak prowadzić rundę”.
 
 ## Węzły — jak je zobaczyć
 Węzeł wymaga linków z 3 różnych rodzin tropów. Policzone `computeNodes()` na tropie z jej ekranu (dane z bieżącej Wikipedii): po dodaniu **Anthology Film Archives** i **Underground film**, każde jako osobny trop ze startu i przeczytane w ≥ 15%, węzłów jest 13 zamiast 0 (Jonas Mekas, Experimental film, Tony Conrad…).
@@ -62,7 +62,7 @@ Na start:
 
 Zadanie — etap 5a, ciąg dalszy:
 1. Zapytaj, jak v33–v40 działają na telefonie i czy pojawiły się Węzły. Poprawki przed nowymi rzeczami.
-2. Weź mój wybór z mapa-linkow-2.html (jeśli go nie podałam, otwórz makietę i zapytaj) i wdroż pigułkę Mapa linków.
+2. Weź mój wybór z polaczenia.html (jeśli go nie podałam, otwórz makietę i zapytaj) i wdroż pigułkę Mapa linków.
 3. Następne z planu: etap 5c, tematyka (Wikidata: epoki, miejsca, rodzaje, ludzie). Najpierw test powtórzeń, potem kilka opcji na każdą pozycję (skill dataviz, referencje 19 i 20), z informacją, skąd to w planie i dlaczego ta forma; policz kontrast wszystkich tekstów. Wdrożenie po moim wyborze. Aktualizuj „Gdzie jesteśmy” w docs/PLAN.md i mapę kolorów w docs/STYL.md.
 Cztery kafle Tropów są odłożone — nie wdrażaj ich bez mojego słowa.
 
