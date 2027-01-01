@@ -79,7 +79,7 @@ for (const [, name, body] of css.matchAll(/\.st-(\w+) \{([^}]*--st-b:[^}]*)\}/g)
   tiles++;
   const bg = rgb(v.b), o = Number(v['bar-o'] ?? 0.8);
   const bar = rgb(v.bar || v.i).map((x, i) => x * o + bg[i] * (1 - o));
-  for (const [what, col, min] of [['tekst', rgb(v.i), 6], ['podpisy', rgb(v.m || v.i), 6], ['słupki', bar, 3], ...(v.a ? [['wyróżnione', rgb(v.a), 3]] : [])]) {
+  for (const [what, col, min] of [['tekst', rgb(v.i), 6], ['podpisy', rgb(v.m || v.i), 6], ['słupki', bar, 3], ...(v.a ? [['wyróżnione', rgb(v.a), 3]] : []), ...(v.star ? [['gwiazdka', rgb(v.star), 3]] : [])]) {
     const q = ratio(bg, col);
     if (q < min) weak.push(`.st-${name}: ${what} ${q.toFixed(1)}:1, potrzeba ${min}:1`);
   }

@@ -896,15 +896,15 @@ $('#trails-head').addEventListener('click', () => {
 
 /* Kreska tropu (minimapa M3): pod każdym tropem rząd kropek, jedna na hasło, w znakach stanu
    jak przy linkach (pusty krążek = Czytam, pełny = Przeczytane, mała kropka = tylko otwarte,
-   musztardowy kwadrat = czeka na półce Na później — także wtedy, gdy hasło było już otwarte);
-   przerywany odcinek = skok z wyszukiwarki, różowa kropka = miejsce, w którym jesteś w tropie.
+   Na później nie ma tu osobnego znaku, bo jego półka stoi wyżej na tym samym ekranie);
+   przerywany odcinek = skok z wyszukiwarki, kropka w kolorze gwiazdki = miejsce, w którym jesteś w tropie.
    Długi trop: pierwsze 5 haseł, „⋯”, ostatnie 9. */
 const isLater = (t) => !isKnown(t) && (state.saved.includes(t) || state.saved.includes(state.twins.get(t)));
 function stepMark(t) {
   const st = stateOf(t);
   return st === 'done' ? 'done' : st === 'seen' ? 'seen' : isLater(t) ? 'plan' : 'open';
 }
-const MARK_NAMES = { open: 'otwarte', seen: 'Czytam', done: 'Przeczytane', plan: 'Na później' };   // te same słowa co na półkach
+const MARK_NAMES = { seen: 'Czytam', done: 'Przeczytane', plan: 'Na później' };   // te same słowa co na półkach
 function trailDots(T) {
   const box = document.createElement('span');
   box.className = 'dots';
@@ -919,7 +919,7 @@ function trailDots(T) {
     }
     const b = document.createElement('b');
     if (i === -1) { b.className = 'more'; b.textContent = '⋯'; }
-    else b.className = stepMark(T.steps[i].t) + (i === T.pos ? ' now' : '');
+    else b.className = stepMark(T.steps[i].t).replace('plan', 'open') + (i === T.pos ? ' now' : '');
     box.append(b);
   });
   return box;
@@ -1220,8 +1220,31 @@ function cleanArticle(html, lang = WIKI_LANG) {
     table.replaceWith(details);
     details.append(summary, table);
   });
+  foldEnd(doc, root.querySelector('.mw-parser-output') || root);
   return root.innerHTML;
 }
+
+// Przypisy, źródła i linki zewnętrzne → jeden zwinięty blok na końcu hasła. „Bibliography” bywa listą dzieł
+// (u pisarzy), więc zwija się tylko wtedy, gdy stoi już po przypisach.
+function foldEnd(doc, top) {
+  let box = null, on = false;
+  for (const n of [...top.childNodes]) {
+    const h = n.nodeType === 1 && (n.matches('h2') ? n : n.matches('.mw-heading2') ? n.querySelector('h2') : null);
+    if (h) { const t = h.textContent.trim(); on = END_SECTIONS.test(t) || (!!box && /^bibliography$/i.test(t)); }
+    if (!on) continue;
+    if (!box) {
+      box = doc.createElement('details');
+      box.className = 'refs-wrap';
+      const summary = doc.createElement('summary');
+      summary.textContent = 'Przypisy i źródła';
+      box.append(summary);
+    }
+    box.append(n);
+  }
+  if (box) top.append(box);
+}
+// Cel w zwiniętym bloku (przypisy, „W skrócie”): najpierw go rozwiń, potem przewijaj.
+const unfold = (el) => { for (let d = el?.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; return el; };
 
 $('#article').addEventListener('click', (e) => {
   const a = e.target.closest('a');
@@ -1237,7 +1260,7 @@ $('#article').addEventListener('click', (e) => {
   if (a.dataset.anchor !== undefined) {
     e.preventDefault();
     if (a.closest('sup.reference') && showNote(a, a.dataset.anchor)) return;
-    const target = document.getElementById(a.dataset.anchor);
+    const target = unfold(document.getElementById(a.dataset.anchor));
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
@@ -1805,9 +1828,11 @@ function renderMap() {
   const markX = (n) => 12 + n.d * MAP_IND;
   const y = (n) => n.row * MAP_ROW + MAP_ROW / 2;
   // Cienka kreska „└” od znaku rodzica do dziecka; przerywana, gdy dziecko to skok z wyszukiwarki.
+  // Hasło tylko otwarte nie ma znaku: kreska dochodzi wtedy do samej nazwy, więc nazwy stoją w jednej kolumnie.
+  for (const n of rows) n.mark = n.plan ? 'plan' : stepMark(n.t);
   for (const n of rows) {
     if (!n.parent) continue;
-    const px = markX(n.parent), py = y(n.parent) + 8, cy = y(n), cx = markX(n) - 9;
+    const px = markX(n.parent), py = y(n.parent) + (n.parent.mark === 'open' ? 12 : 8), cy = y(n), cx = markX(n) + (n.mark === 'open' ? 8 : -9);
     const p = document.createElementNS(ns, 'path');
     // Na największym wcięciu dziecko stoi równo pod rodzicem — wtedy prosta kreska do znaku, nie przez niego.
     p.setAttribute('d', cx > px ? `M${px} ${py} V${cy - 6} Q${px} ${cy} ${px + 6} ${cy} H${cx}` : `M${px} ${py} V${cy - 8}`);
@@ -1820,20 +1845,21 @@ function renderMap() {
   for (const n of rows) {
     const a = document.createElement('a');
     a.className = 'map-row' + (n.t === here ? ' now' : '') + (ahead.has(n.t) ? ' ahead' : '') + (n.plan ? ' plan' : '');
-    a.style.paddingLeft = (markX(n) - 6) + 'px';
+    a.style.paddingLeft = (markX(n) + (n.mark === 'open' && n.parent ? 14 : -6)) + 'px';
     a.href = hrefFor(n.t);
     if (n.plan) a.dataset.from = n.parent.t;
     else if (n.trail !== T) a.dataset.resume = n.trail.id;
-    const mk = document.createElement('i');
-    const mark = n.plan ? 'plan' : stepMark(n.t);
-    mk.className = 'mk ' + mark;
-    mk.setAttribute('role', 'img');
-    mk.setAttribute('aria-label', MARK_NAMES[mark]);
+    if (n.mark !== 'open') {
+      const mk = node('i', 'mk ' + n.mark);
+      mk.setAttribute('role', 'img');
+      mk.setAttribute('aria-label', MARK_NAMES[n.mark]);
+      a.append(mk);
+    }
     const nm = document.createElement('span');
     nm.className = 'nm';
     nm.lang = langOf(n.t);
     nm.textContent = shownTitle(n.t);
-    a.append(mk, nm);
+    a.append(nm);
     if (n.j) { const j = document.createElement('span'); j.className = 'jmp'; j.textContent = 'skok'; a.append(j); }
     const rec = state.reads.get(n.t);
     if (rec?.n && rec.state !== 'open') { const m = document.createElement('span'); m.className = 'meta'; m.textContent = `${rec.read}/${rec.n}`; a.append(m); }
@@ -2135,7 +2161,7 @@ async function openArticle(requested) {
     meter.start(title, resumeHere && !goHighlight);
     if ($('#lang').dataset.to) setTwins(title, $('#lang').dataset.to);
     const mark = goHighlight && article.querySelector(`mark[data-hl="${goHighlight}"]`);
-    if (mark) { meter.jumpTo(mark, 120, false); mark.classList.add('flash'); }
+    if (mark) { unfold(mark); meter.jumpTo(mark, 120, false); mark.classList.add('flash'); }
     else if (!resumeHere && spot && (!viaLink || Date.now() - spot.at < VISIT_GAP)) meter.restore(spot);
     paintLinks(linkMaps.get(title));
     links.pending.set(title, linkTargets(title).then((map) => {
@@ -2666,7 +2692,10 @@ $('#hl-filter').addEventListener('click', (e) => {
    hasła na Wikipedii nie przesuwa całego zapisu. */
 const READ_MS = 2000;
 const IDLE_MS = 3 * 60e3;                // po 3 min bez dotyku i przewijania nie liczymy czasu wizyty
-const STOP_SECTIONS = /^(see also|references|notes|footnotes|citations|sources|bibliography|further reading|external links|notes and references|references and notes|works cited|explanatory notes|general and cited references)$/i;
+// Sekcje po treści (angielskie i polskie): nie liczą się do akapitów ani do paska postępu. Przypisy i źródła
+// (END_SECTIONS) są zwinięte na końcu hasła; „See also” zostaje na wierzchu, bo prowadzi do dalszych haseł.
+const END_SECTIONS = /^(references?|notes?|footnotes|citations|sources|further reading|external links|(notes|references|footnotes|citations|sources) and (notes|references|footnotes|citations|sources|further reading|bibliography)|works cited|sources cited|cited (works|sources)|(explanatory|informational|general) (notes|footnotes|references)|general and cited (references|sources)|przypisy|uwagi|bibliografia|źródła|literatura( dodatkowa)?|linki zewnętrzne|uwagi i przypisy|przypisy i (uwagi|bibliografia))$/i;
+const STOP_SECTIONS = new RegExp('^(' + END_SECTIONS.source.slice(2, -2) + '|see also|bibliography|zobacz też)$', 'i');   // wikiLinks() korzysta z .source
 const COUNT_MS = 10e3;                   // tyle aktywnego czytania robi z otwarcia czytanie
 const NOT_TEXT = 'table, .infobox-wrap, figure, .gallery, .reflist, .references, .mw-references-wrap, .refbegin, .hatnote, .thumb, .toc, .sidebar, .noprint';
 
@@ -2870,8 +2899,10 @@ window.addEventListener('pagehide', () => meter.flush());
 function setProgress(r) { $('#progress').style.width = (Math.max(0, Math.min(1, r)) * 100) + '%'; }
 window.addEventListener('scroll', () => {
   if ($('#view-reader').hidden) return;
-  const art = $('#article');
-  const total = art.offsetTop + art.offsetHeight - window.innerHeight;
+  // Pełny pasek = koniec treści, nie koniec strony: przypisy i źródła się nie liczą.
+  const art = $('#article'), refs = art.querySelector('.refs-wrap');
+  const end = refs ? refs.getBoundingClientRect().top : art.getBoundingClientRect().bottom;
+  const total = end + window.scrollY - window.innerHeight;
   setProgress(total > 0 ? window.scrollY / total : 1);
 }, { passive: true });
 
@@ -3146,7 +3177,7 @@ const num1 = (x) => (Math.round(x * 10) / 10).toLocaleString('pl-PL');
 // Ułamek → dopełniacz („2,6 godziny”, „5,3 hasła”), całkowita → zwykła odmiana.
 const pluralNum = (x, one, few, many, frac) => { const r = Math.round(x * 10) / 10; return r % 1 ? frac : plural(r, one, few, many); };
 
-const stat = { group: 'czas', open: new Set(), cell: null, day: null, band: null, week: null, word: null, allWords: false, net: null, netPage: 0 };
+const stat = { group: sessionStorage.getItem('zakamarki:stat') || 'czas', open: new Set(), cell: null, day: null, band: null, week: null, word: null, allWords: false, net: null, netPage: 0 };
 
 const CALENDAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
 // also = [liczba, jednostka]: druga miara tego samego, obok pierwszej (drobna liczba nie dostaje własnego kafla).
@@ -3168,7 +3199,7 @@ function statTile(id, title, big, unit, small, body, since, also) {
     num.replaceWith(two, node('p', 'st-when', small));
   }
   el.append(body);
-  if (open) {
+  if (open && since) {                   // bez daty, gdy stoi już przy dużej liczbie
     const p = node('p', 'st-since');
     p.innerHTML = CALENDAR;
     p.append('od ' + longDay(since));
@@ -3178,11 +3209,11 @@ function statTile(id, title, big, unit, small, body, since, also) {
 }
 // Podpis na rysunku: kreska od elementu (x, y) i pigułka z 2–3 słowami, nad albo pod nim.
 function callout(svg, x, y, words, up) {
-  const w = words.length * 7.7 + 26, bx = Math.max(0, Math.min(303 - w, x - w / 2)), by = up ? y - 48 : y + 18;
+  const w = words.length * 6.3 + 22, bx = Math.max(0, Math.min(303 - w, x - w / 2)), by = up ? y - 42 : y + 16;
   const g = svgEl('g', { class: 'st-call' }, svg);
-  svgEl('path', { d: `M${x} ${y}V${up ? by + 29 : by + 1}` }, g);
-  svgEl('rect', { x: bx, y: by, width: w, height: 30, rx: 15 }, g);
-  svgEl('text', { x: bx + w / 2, y: by + 20, 'text-anchor': 'middle' }, g).textContent = words;
+  svgEl('path', { d: `M${x} ${y}V${up ? by + 24 : by + 1}` }, g);
+  svgEl('rect', { x: bx, y: by, width: w, height: 25, rx: 12.5 }, g);
+  svgEl('text', { x: bx + w / 2, y: by + 16.8, 'text-anchor': 'middle' }, g).textContent = words;
 }
 
 // Doba czytania biegnie od południa do południa, więc noc zostaje przy dniu, w którym się zaczęła.
@@ -3205,9 +3236,10 @@ function barSvg(vals, sel, open, key, keyOf, label, ticks, words) {
   for (const [i, t, end] of ticks) {
     const x = end ? 303 : x0(i);
     svgEl('path', { d: `M${end ? x - 1 : x + 1} ${H + 10}v6`, class: 'axis' }, svg);
-    svgEl('text', { x, y: H + 31, 'text-anchor': end ? 'end' : 'start' }, svg).textContent = t;
+    svgEl('text', { x, y: H + 31, class: 'mu', 'text-anchor': end ? 'end' : 'start' }, svg).textContent = t;
   }
-  if (open) callout(svg, (sel + .5) * W, TOP + H - Math.max(50, tall(vals[sel])) + 6, words, false);
+  // Podpis nad słupkiem, żeby go nie zasłaniał; gdy słupek sięga prawie do góry — w jego środku.
+  if (open) { const top = TOP + H - tall(vals[sel]), up = top >= 30; callout(svg, (sel + .5) * W, up ? top - 2 : top + 6, words, up); }
   return svg;
 }
 
@@ -3261,7 +3293,7 @@ function heatTile() {
   return statTile('heat', 'Czas czytania',
     inHours ? num1(minutes / 60) : m,
     inHours ? pluralNum(minutes / 60, 'godzina', 'godziny', 'godzin', 'godziny') : plural(m, 'minuta', 'minuty', 'minut'),
-    picked ? `${WD_LONG[weekday(stat.cell)]}, ${longDay(stat.cell)}` : 'razem od ' + longDay(since), svg, since,
+    picked ? `${WD_LONG[weekday(stat.cell)]}, ${longDay(stat.cell)}` : 'od ' + longDay(since), svg, picked ? since : null,
     [p.toLocaleString('pl-PL'), plural(p, 'akapit', 'akapity', 'akapitów')]);
 }
 
@@ -3299,6 +3331,7 @@ function hourTile() {
    z przeczytanym akapitem (mijane przy „wstecz” odpadają); PL i EN to jedno. Sprzed pomiaru czasu — każde. */
 const MIN_OPEN_MS = 5000;
 const WD_SHORT = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'];
+const WD_OF = [['poniedziałku', 'poniedziałków'], ['wtorku', 'wtorków'], ['środy', 'śród'], ['czwartku', 'czwartków'], ['piątku', 'piątków'], ['soboty', 'sobót'], ['niedzieli', 'niedziel']];
 const WD_PLURAL = ['w poniedziałki', 'we wtorki', 'w środy', 'w czwartki', 'w piątki', 'w soboty', 'w niedziele'];
 function roseTile() {
   const measured = state.history.find((v) => v.ms > 0)?.at ?? Infinity;
@@ -3328,7 +3361,7 @@ function roseTile() {
 
   if (open) {
     const an = sel / 7 * 2 * Math.PI - Math.PI / 2, up = Math.sin(an) > .2;
-    callout(svg, CX + Math.cos(an) * 78, CY + Math.sin(an) * (up ? 78 : 62), 'więcej haseł', up);
+    callout(svg, CX + Math.cos(an) * 78, CY + Math.sin(an) * (up ? 78 : 62), `średnia z ${W[sel].days} ${WD_OF[sel][W[sel].days === 1 ? 0 : 1]}`, up);
   }
 
   return statTile('rose', 'Dni tygodnia', num1(avg[sel]), `${pluralNum(avg[sel], 'hasło', 'hasła', 'haseł', 'hasła')} ${WD_PLURAL[sel]}`, 'średnio na dzień',
@@ -3570,9 +3603,9 @@ const boxHit = (b, used) => used.some((u) => b[0] < u[2] && b[2] > u[0] && b[1] 
 
 function netOverview(g, svg) {
   const P = g.P, used = g.top.map((i) => { const [x, y] = P.get(i), r = netR(g, i) + 2; return [x - r, y - r, x + r, y + r]; });
-  for (const [a, b] of g.thin) { const same = g.com[a] === g.com[b]; svgEl('path', { d: `M${P.get(a)}L${P.get(b)}`, stroke: same ? g.color[a] : '#fffcf5', 'stroke-opacity': same ? .5 : .3, 'stroke-width': 1.2 }, svg); }
+  for (const [a, b] of g.thin) { const same = g.com[a] === g.com[b]; svgEl('path', { d: `M${P.get(a)}L${P.get(b)}`, stroke: same ? g.color[a] : '#fffcf5', 'stroke-opacity': same ? .5 : .3, 'stroke-width': 1.2, 'data-of': a + ' ' + b }, svg); }
   const first = g.by[0], names = [first, ...g.inked.map((x) => x[0]).filter((i) => i !== first)];
-  for (const i of [...g.top].reverse()) { const [x, y] = P.get(i); svgEl('circle', { cx: x, cy: y, r: netR(g, i), fill: g.color[i], ...(i === first && { stroke: '#fffcf5', 'stroke-width': 2.5 }) }, svg); net.hits.push([i, x, y]); }
+  for (const i of [...g.top].reverse()) { const [x, y] = P.get(i); svgEl('circle', { cx: x, cy: y, r: netR(g, i), fill: g.color[i], 'data-of': i, ...(i === first && { stroke: '#fffcf5', 'stroke-width': 2.5 }) }, svg); net.hits.push([i, x, y]); }
   for (const i of names) {                                               // najbliższe wolne miejsce; dalej niż przy punkcie — z kreską
     const ln = netLines(g.K[i]), w = Math.max(...ln.map(netWide)), h = ln.length * 14, [x, y] = P.get(i), r = netR(g, i);
     let spot = null;
@@ -3589,7 +3622,7 @@ function netOverview(g, svg) {
   }
 }
 function netName(g, i, ln, x, y, svg, fill) {
-  const a = svgEl('g', { 'data-net': g.K[i], role: 'button', tabindex: 0, 'aria-label': shownTitle(g.K[i]), fill }, svg);
+  const a = svgEl('g', { 'data-net': g.K[i], 'data-of': i, role: 'button', tabindex: 0, 'aria-label': shownTitle(g.K[i]), fill }, svg);
   ln.forEach((t, k) => { svgEl('text', { x, y: y + 11 + k * 14, 'text-anchor': 'middle' }, a).textContent = t; });
 }
 // Wybrane hasło w środku, połączone na elipsie wokół niego (kierunki jak w widoku ogólnym), nazwa pod punktem.
@@ -3608,8 +3641,11 @@ function netFocus(g, n, page, svg) {
       used.splice(k + 1, 0, own);
       if (top != null) { used.push([lx - w / 2 - 2, top - 1, lx + w / 2 + 2, top + h + 1]); put.push([i, ln, lx, top]); }
     });
-    if (!best || put.length > best.put.length) best = { pos, put };
-    if (put.length === m) break;
+    // Nazwa przecięta linią (punkty co 1/12 linii) liczy się jak wada układu: wygrywa obrót z kompletem nazw i bez przecięć.
+    const cross = put.reduce((n, [, ln, lx, top]) => { const w = Math.max(...ln.map(netWide)) / 2, h = ln.length * 14; return n + pos.filter(([x, y]) => [...Array(11)].some((_, q) => { const t = (q + 1) / 12, px = cx + (x - cx) * t, py = cy + (y - cy) * t; return Math.abs(px - lx) < w && py > top && py < top + h; })).length; }, 0);
+    const score = put.length * 10 - cross;
+    if (!best || score > best.score) best = { pos, put, score };
+    if (score === m * 10) break;
   }
   ring.forEach((i, k) => svgEl('path', { d: `M${cx} ${cy}L${best.pos[k]}`, stroke: g.color[i], 'stroke-width': 2 }, svg));
   ring.forEach((i, k) => { const [x, y] = best.pos[k]; svgEl('circle', { cx: x, cy: y, r: 8, fill: g.color[i] }, svg); net.hits.push([i, x, y]); });
@@ -3635,7 +3671,11 @@ function netTile() {
   if (picked < 0) {
     netOverview(g, svg);
     if (g.by.length > g.top.length) row.append(node('span', null, `${g.top.length} najmocniej połączonych z ${g.by.length}`));
-    if (open) { const [x, y] = g.P.get(n); callout(svg, x, y, 'punkt to hasło, linia to link', y > 120); }
+    if (open) {                          // na pierwszym planie zostaje jedno hasło z jego liniami, reszta gaśnie
+      for (const el of svg.children) if (el.dataset.of == null || !el.dataset.of.split(' ').includes(String(n))) el.classList.add('dim');
+      const [x, y] = g.P.get(n);
+      callout(svg, x, y, 'punkt to hasło, linia to link', y > 120);
+    }
   } else {
     const pages = Math.ceil(netFocus(g, n, stat.netPage, svg) / NET_PAGE);
     const button = (t, key) => { const b = node('button', 'st-more', t); b.type = 'button'; b.dataset[key] = '1'; row.append(b); };
@@ -3683,10 +3723,25 @@ function renderStats() {
     return b;
   }));
   const pills = $('#st-pills'), cur = pills.querySelector('[aria-pressed="true"]');   // wybrana pigułka zawsze cała widoczna
-  pills.scrollLeft = Math.max(0, cur.offsetLeft - pills.offsetLeft - (pills.clientWidth - cur.offsetWidth) / 2);
-  const tiles = STAT_GROUPS.find((g) => g.id === stat.group).tiles.map((f) => f()).filter(Boolean);
+  pills.scrollLeft += cur.getBoundingClientRect().left - pills.getBoundingClientRect().left - (pills.clientWidth - cur.offsetWidth) / 2;
+  const tiles = (STAT_GROUPS.find((g) => g.id === stat.group) || STAT_GROUPS[0]).tiles.map((f) => f()).filter(Boolean);
   $('#st-tiles').replaceChildren(...(tiles.length ? tiles : [node('p', 'empty', 'Statystyki pojawią się po pierwszych przeczytanych hasłach.')]));
 }
+// Wybrana grupa przetrwa odświeżenie (sessionStorage: do zamknięcia aplikacji); nowa grupa zaczyna się od góry.
+function openGroup(id) {
+  stat.group = id;
+  try { sessionStorage.setItem('zakamarki:stat', id); } catch {}
+  window.scrollTo(0, 0);
+}
+// Pigułki grup: znikają przy przewijaniu w dół, wracają po lekkim ruchu w górę (jak pasek w czytniku).
+let pillsY = 0;
+window.addEventListener('scroll', () => {
+  if ($('#view-stats').hidden) return;
+  const y = scrollY, dy = y - pillsY;
+  if (Math.abs(dy) < 12 && y > 60) return;
+  pillsY = y;
+  $('#st-pills').classList.toggle('away', dy > 0 && y > 60);
+}, { passive: true });
 function openStats() {
   show('stats');
   document.title = 'Statystyki · Zakamarki';
@@ -3698,7 +3753,7 @@ function openStats() {
 function statTap(target) {
   const d = target.closest('[data-g], [data-i], [data-cell], [data-day], [data-band], [data-week], [data-word], [data-more], [data-net], [data-netall], [data-netmore]')?.dataset;
   if (!d) return false;
-  if (d.g) { stat.group = d.g; stat.cell = stat.day = stat.band = stat.week = stat.word = stat.net = null; }
+  if (d.g) { openGroup(d.g); stat.cell = stat.day = stat.band = stat.week = stat.word = stat.net = null; }
   else if (d.i) { if (!stat.open.delete(d.i)) stat.open.add(d.i); }
   else if (d.cell) stat.cell = stat.cell === Number(d.cell) ? null : Number(d.cell);
   else if (d.word) stat.word = stat.word === d.word ? null : d.word;

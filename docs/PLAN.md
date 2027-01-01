@@ -1,8 +1,8 @@
 # Zakamarki — koncepcja i plan
 
-## Gdzie jesteśmy (aktualizuj przy każdej rundzie; stan: 2027-01-01, v41)
+## Gdzie jesteśmy (aktualizuj przy każdej rundzie; stan: 2027-01-01, v42)
 
-**Etap 5a (statystyki z własnego śladu) gotowy**, poza odłożonymi kaflami Tropów. **Następne: 5c, tematyka (Wikidata).** Pozycje pochodzą z jej wyboru 25 statystyk (`docs/STATYSTYKI.md`). Kolumna „Gdzie to już widać” = test powtórzeń: jeśli odpowiedź jest na innym ekranie, pozycja wypada.
+**Etap 5a (statystyki z własnego śladu) gotowy**, poza odłożonymi kaflami Tropów. **Teraz: 5c, tematyka (Wikidata): dane sprawdzone, opcje w `.drafts/makiety/tematyka.html`, czeka na jej wybór** (obok wyboru kolorów plansz). Pozycje pochodzą z jej wyboru 25 statystyk (`docs/STATYSTYKI.md`). Kolumna „Gdzie to już widać” = test powtórzeń: jeśli odpowiedź jest na innym ekranie, pozycja wypada.
 
 | Statystyka | Stan | Gdzie to już widać |
 |---|---|---|
@@ -13,8 +13,12 @@
 | nowe hasła w tygodniach | ✅ v38 | start ma tylko bieżący tydzień i sumę |
 | tłumaczenia (sprawdzane słowa) | ✅ v40 | nigdzie |
 | **połączenia haseł** (gęstość), w nim brzeg mapy jako jedno zdanie | ✅ v41 (graf w pigułce Połączenia) | nigdzie (konkretne cele: ekran Węzły; sieć tylko przeczytanych; Atlas 5b ma ją rozwinąć o nieprzeczytane i regiony, nie rysować drugi raz) |
-| epoki, miejsca, rodzaje, ludzie (5c, Wikidata) | potem | nigdzie |
-| kategorie, niszowość | potem | kategorie mogą powtórzyć „rodzaje” z 5c — rozstrzygnąć po 5c |
+| rodzaje haseł (5c) | opcje gotowe; rekomendacja: wdrożyć | nigdzie (kolory w Połączeniach to grupy linków, nie rodzaje) |
+| ludzie (5c) | ✖ osobny kafel wypada | jeden z rodzajów: nazwiska po stuknięciu w „ludzie” |
+| epoki (5c) | opcje gotowe; datę ma 24 z 73 haseł | nigdzie |
+| miejsca (5c) | opcje gotowe; miejsce ma 22 z 73 haseł; rekomendacja: odłożyć | nigdzie |
+| kategorie | ✖ powtórzenie | rodzaje haseł |
+| niszowość | potem | nigdzie |
 | tropy, długość, kształt, mosty | ⏸ odłożone, bez jej słowa nie wdrażać | po części mapa tropu |
 | zostawione w połowie | ✖ wypada (jej decyzja) | półka Czytam |
 | zakreślenia, dokąd prowadzą | ✖ wypada (jej decyzja) | zakładka Zakreślenia |
@@ -22,6 +26,8 @@
 | kalendarz | ✖ powtórzenie | Czas czytania (kafelek = dzień) |
 | najgęstsze węzły | ✖ powtórzenie | ekran Węzły |
 | wzrost mapy | ✖ powtórzenie | suma na starcie + nowe hasła |
+
+**Co jest w Wikidacie (sprawdzone 2027-01-01 na 73 hasłach z kopii z 23 grudnia).** Wikidata to baza faktów przypisanych do haseł Wikipedii; hasło ma tam numer i pola. Potrzebne pola: rodzaj (P31, zapas P279), daty (P569/P570, P571/P576, P580/P582, P585, P577), kraj (P17, P27, P495). Droga: `prop=pageprops` → `wbgetentities` po 50; dla 127 haseł wystarczyło 15 zapytań razem z klasami nadrzędnymi. Każde hasło ma wpis, ale 50 z 73 to pojęcia (filozofia, logika, estetyka), które **nie mają daty ani miejsca**. Z przeczytanych datę i miejsce ma po 7 z 19. Rodzaj rozpoznany automatycznie (klasa nadrzędna najwyżej o 2 poziomy) myli się w 5 z 73, głębsze szukanie myli się częściej („Sense data” jako wydarzenie). Kraje bywają historyczne (Królestwo Prus, Przedlitawia), więc potrzebna jest lista zamian. Strony ujednoznaczniające pominąć.
 
 Dalej: 5b Atlas → 6 Przejścia, Osobliwości, Parametry → 7 Myślnia.
 
