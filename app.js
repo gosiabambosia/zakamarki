@@ -3149,7 +3149,8 @@ const pluralNum = (x, one, few, many, frac) => { const r = Math.round(x * 10) / 
 const stat = { group: 'czas', open: new Set(), cell: null, day: null, band: null };
 
 const CALENDAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
-function statTile(id, title, big, unit, small, body, since) {
+// also = [liczba, jednostka]: druga miara tego samego, obok pierwszej (drobna liczba nie dostaje własnego kafla).
+function statTile(id, title, big, unit, small, body, since, also) {
   const open = stat.open.has(id);
   const el = node('section', 'st-tile st-' + id);
   el.innerHTML = `<h2></h2><button class="st-i" type="button" aria-label="Jak to jest liczone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.4v.1"/></svg></button>
@@ -3160,6 +3161,12 @@ function statTile(id, title, big, unit, small, body, since) {
   el.querySelector('b').textContent = big;
   el.querySelector('.st-num span span').textContent = unit;
   el.querySelector('small').textContent = small;
+  if (also) {
+    const num = el.querySelector('.st-num'), two = node('div', 'st-two');
+    for (const [b, u] of [[big, unit], also]) { const d = node('div'); d.append(node('b', null, b), node('span', null, u)); two.append(d); }
+    two.setAttribute('aria-live', 'polite');
+    num.replaceWith(two, node('p', 'st-when', small));
+  }
   el.append(body);
   if (open) {
     const p = node('p', 'st-since');
@@ -3189,8 +3196,8 @@ function heatTile() {
   const since = V.reduce((m, v) => Math.min(m, v.at), Infinity);
   const dayOf = (ts) => (new Date(ts).getHours() < 12 ? addDays(ts, -1) : startOfDay(ts));
   const monday = (d) => addDays(d, -weekday(d));
-  const today = dayOf(Date.now()), byDay = new Map();
-  for (const v of V) { const d = dayOf(v.at); byDay.set(d, (byDay.get(d) || 0) + v.ms / 6e4); }
+  const today = dayOf(Date.now()), byDay = new Map(), pars = new Map();   // dzień → minuty, dzień → przeczytane akapity
+  for (const v of V) { const d = dayOf(v.at); byDay.set(d, (byDay.get(d) || 0) + v.ms / 6e4); pars.set(d, (pars.get(d) || 0) + (v.p || 0)); }
   const weeks = [];
   for (let w = monday(dayOf(since)); w <= today; w = addDays(w, 7)) weeks.push(w);
   const rows = weeks.slice(-HEAT_ROWS);
@@ -3227,10 +3234,12 @@ function heatTile() {
   const minutes = [...byDay.values()].reduce((a, b) => a + b, 0), picked = stat.cell != null;
   const m = Math.round(picked ? byDay.get(stat.cell) || 0 : minutes);
   const inHours = !picked && minutes >= 120;
+  const p = picked ? pars.get(stat.cell) || 0 : [...pars.values()].reduce((a, b) => a + b, 0);
   return statTile('heat', 'Czas czytania',
     inHours ? num1(minutes / 60) : m,
     inHours ? pluralNum(minutes / 60, 'godzina', 'godziny', 'godzin', 'godziny') : plural(m, 'minuta', 'minuty', 'minut'),
-    picked ? `${WD_LONG[weekday(stat.cell)]}, ${longDay(stat.cell)}` : 'razem od ' + longDay(since), svg, since);
+    picked ? `${WD_LONG[weekday(stat.cell)]}, ${longDay(stat.cell)}` : 'razem od ' + longDay(since), svg, since,
+    [p.toLocaleString('pl-PL'), plural(p, 'akapit', 'akapity', 'akapitów')]);
 }
 
 /* Pora dnia: przeciętny dzień. Słupek = 3 godziny, wysokość = średnio minut dziennie, liczone ze wszystkich

@@ -148,7 +148,7 @@ Ciepła, wnętrzarska, redakcyjna: duża pewna typografia, kremowa baza z granat
   - Stała kolejność w kaflu: tytuł, jedna liczba z podpisem, forma. Duża liczba zawsze mówi o wyróżnionym elemencie.
   - Zwykłe elementy lekko przygaszone (80%), wyróżniony w jednym kontrastowym kolorze kafla. Kolor kafla odróżnia pytania, nie koduje wartości.
   - Element, który nic nie mówi, wypada.
-- **Hasła, czeka na wybór (`.drafts/makiety/hasla-opcje.html`):** (1) Nowe hasła: A słupki, B tygodnie w rzędach, C linia rosnącej sumy (łączy `nowe` i `wzrost`), D słupki nowe + powroty; (2) Zostawione w połowie: A lista z postępem, B paski tego, co zostało, C tabela z liczbą dni, D jedno hasło naraz; (3) Przeczytane akapity bez własnego kafla, w Czasie czytania: A druga liczba obok godzin, B przełącznik czas / akapity, C zdanie pod rysunkiem. Pierwsza wersja z osobnym kaflem akapitów odrzucona.
+- **Hasła (wybory 2027-01-01):** akapity jako druga liczba obok godzin (wdrożone, v37); „Zostawione w połowie” wypada, bo to samo widać na półce Czytam; Nowe hasła zostają, ale musztarda z ciemnymi słupkami odrzucona („za ciemno, za mały kontrast”: wyróżniony słupek miał 2,3:1). **Kontrast licz, nie oceniaj na oko: słupki i wyróżniony element co najmniej 3:1 do tła kafla, tekst co najmniej 4,5:1; unikaj ciemnych słupków na nasyconym średnim tle.** Czeka na wybór (`.drafts/makiety/nowe-slowa.html`): kolory A krem, B morela, C szałwia, D jasny róż (słupki 7,7 / 6,3 / 3,3 / 3,6; wyróżniony 4,5 / 3,6 / 14,9 / 14,6); sprawdzane słowa: A słowa, które wracają, B powtórka po jednym, C według haseł.
 - **Pasek postępu czytania** w kobalcie `--pop-cobalt` (v29; wcześniej tęczowy gradient ze starej palety).
 
 ### Czytelność ponad wszystko w czytniku
