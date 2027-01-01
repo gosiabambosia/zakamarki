@@ -1,8 +1,8 @@
-# Handoff: Zakamarki — mapa tropu (v33), dzienny czas czytania i nazwy kolorów (v34)
+# Handoff: Zakamarki — mapa tropu (v33), dzienny czas czytania i nazwy kolorów (v34), znak Statystyk (v35)
 
 **Data:** 2027-01-01
-**Stan:** `zakamarki-v34` na `main`. Baza v5, kopia v5 (doszło pole `hlNames`; starsze pliki wczytują się bez zmian).
-**Następny krok:** jej wybór w `.drafts/makiety/runda-styczen-2.html` (Dni tygodnia, znak Statystyk).
+**Stan:** `zakamarki-v35` na `main`. Baza v5, kopia v5 (doszło pole `hlNames`; starsze pliki wczytują się bez zmian).
+**Następny krok:** jej wybór w `.drafts/makiety/pora-dnia.html`.
 
 ## Wdrożone (v33), z jej uwag z telefonu
 - **Mapa tropu, „na później”:** żółty kwadrat dostaje każde hasło czekające na półce, także otwarte. Przyczyna: znak i napis miały osobne warunki; teraz decyduje `stepMark()`, z której korzystają też kropki tropów na starcie.
@@ -20,8 +20,12 @@
 ## Odrzucone
 „Czeka na Ciebie” i słoje „Nowe hasła”: „nieczytelne, niejasne i przekombinowane, przerost formy nad treścią”. Dni tygodnia jako kropki lub szerokie pola. Znaki: rozeta, rosnące kropki.
 
+## Druga runda
+- **Znak Statystyk:** A3, wdrożony (v35), wybrany pomiarem na jej prośbę.
+- **Dni tygodnia z porami:** wszystkie cztery odrzucone; chciała średniej, nie konkretnego dnia tygodnia.
+
 ## Czeka na jej wybór
-`.drafts/makiety/runda-styczen-2.html`: (1) Dni tygodnia z porami A–D, polecam A; (2) znak Statystyk A1–A4, B1–B3, polecam A3. Wszystkie wersje Dni tygodnia liczą średnie minuty zamiast haseł. Podpis „i” na rozecie jest tymczasowy (zasłania środek), poprawić razem z wybraną formą.
+`.drafts/makiety/pora-dnia.html`: przeciętny dzień, średnie minuty dziennie według pory. A nazwane pory (polecam), B słupki co 3 godziny, C rozeta-zegar. To moje odczytanie jej uwagi, do potwierdzenia. Nowy kafel obok „Dni tygodnia”, kolor do ustalenia. Mianownik: wszystkie dni od początku pomiaru, także bez czytania. Podpis „i” na rozecie w aplikacji zasłania środek, do poprawienia.
 
 ## Węzły — jak je zobaczyć
 Węzeł wymaga linków z 3 różnych rodzin tropów. Policzone `computeNodes()` na tropie z jej ekranu (dane z bieżącej Wikipedii): po dodaniu **Anthology Film Archives** i **Underground film**, każde jako osobny trop ze startu i przeczytane w ≥ 15%, węzłów jest 13 zamiast 0 (Jonas Mekas, Experimental film, Tony Conrad…).
@@ -39,13 +43,13 @@ Węzeł wymaga linków z 3 różnych rodzin tropów. Policzone `computeNodes()` 
 Pracujemy nad Zakamarkami: osobistym czytnikiem angielskiej Wikipedii (PWA, czysty HTML/CSS/JS, bez frameworka, GitHub Pages). Repozytorium: ~/Projekty/zakamarki (push na main = wdrożenie; hook pre-push uruchamia tools/check.mjs).
 
 Na start:
-1. Wywołaj skill task-observer (dziennik: ~/Projekty/.task-observer/observation-log.md); obserwacje OPEN stosuj, zwłaszcza O13–O40.
+1. Wywołaj skill task-observer (dziennik: ~/Projekty/.task-observer/observation-log.md); obserwacje OPEN stosuj, zwłaszcza O13–O41.
 2. Obowiązuje NAJNOWSZY handoff w docs/handoffs (przy pisaniu tego promptu: 020). Przeczytaj go razem z CLAUDE.md, docs/STYL.md („Wygoda i ilość treści”, „Statystyki”) i docs/STATYSTYKI.md. git status, git log -5.
 3. Podgląd: preview_start {name: "zakamarki"}; w karcie fetch('/README.md', {cache:'no-store'}) = 200.
 
 Zadanie — etap 5a, ciąg dalszy:
-1. Zapytaj, jak v33 i v34 działają na telefonie i czy pojawiły się Węzły. Poprawki przed nowymi rzeczami.
-2. Weź mój wybór z runda-styczen-2.html (jeśli go nie podałam, otwórz makietę i zapytaj) i wdroż: Dni tygodnia z porami, znak Statystyk.
+1. Zapytaj, jak v33–v35 działają na telefonie i czy pojawiły się Węzły. Poprawki przed nowymi rzeczami.
+2. Weź mój wybór z pora-dnia.html (jeśli go nie podałam, otwórz makietę i zapytaj), ustal ze mną kolor i wdroż.
 3. Pigułka Hasła: zostawione w połowie, nowe hasła, przeczytane akapity; potem Na później i sprawdzane słowa. Formy dosłowne i od razu czytelne (lista z nazwami, pasek, liczba), bez metafor do rozszyfrowania. Po 2–3 propozycje jednej rzeczy, na mojej kopii (wczytuję plik sama), wdrożenie po moim wyborze.
 Cztery kafle Tropów są odłożone — nie wdrażaj ich bez mojego słowa.
 
