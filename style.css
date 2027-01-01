@@ -867,6 +867,18 @@ html[data-view="home"] main, html[data-view="highlights"] main, html[data-view="
 .st-pairs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px; margin: 4px 0 12px; line-height: 1.25; overflow-wrap: anywhere; }
 .st-pairs dt { font-weight: 600; } .st-pairs dd { margin: 0; font-weight: 500; }
 .st-more { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.st-net { --st-b: #05094d; --st-i: #fffcf5; --st-m: #fffcf5; --st-a: #e9b640; padding-bottom: 12px; }
+:root[data-scheme="dark"] .st-net { box-shadow: inset 0 0 0 1.5px var(--rule); }
+.st-who { min-height: 80px; margin: 12px 0 0; }   /* stała wysokość: rysunek nie skacze przy zmianie hasła */
+.st-who b { display: block; font-size: 1.7rem; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; overflow-wrap: anywhere; }
+.st-who span { display: block; margin-top: 6px; font-weight: 600; line-height: 1.25; }
+.st-net-svg { cursor: pointer; animation: net-in .22s ease-out; }
+.st-net-svg text { font-size: 13px; font-weight: 600; paint-order: stroke; stroke: var(--st-b); stroke-width: 4px; stroke-linejoin: round; fill: inherit; }
+.st-net-svg .st-call text { stroke: none; }
+.st-net-svg [data-net] { outline: none; } .st-net-svg [data-net]:focus-visible text { text-decoration: underline; }
+.st-net-row { display: flex; justify-content: space-between; align-items: center; min-height: 44px; font-size: .95rem; font-weight: 500; }
+@keyframes net-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .st-net-svg { animation: none; } }
 /* „i”: podpis na rysunku, reszta przygaszona, pod spodem tylko „od kiedy” */
 .st-svg .dim { opacity: .24; }
 .st-svg .later { opacity: .45; }

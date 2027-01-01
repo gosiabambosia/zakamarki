@@ -3146,7 +3146,7 @@ const num1 = (x) => (Math.round(x * 10) / 10).toLocaleString('pl-PL');
 // Ułamek → dopełniacz („2,6 godziny”, „5,3 hasła”), całkowita → zwykła odmiana.
 const pluralNum = (x, one, few, many, frac) => { const r = Math.round(x * 10) / 10; return r % 1 ? frac : plural(r, one, few, many); };
 
-const stat = { group: 'czas', open: new Set(), cell: null, day: null, band: null, week: null, word: null, allWords: false };
+const stat = { group: 'czas', open: new Set(), cell: null, day: null, band: null, week: null, word: null, allWords: false, net: null, netPage: 0 };
 
 const CALENDAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
 // also = [liczba, jednostka]: druga miara tego samego, obok pierwszej (drobna liczba nie dostaje własnego kafla).
@@ -3429,11 +3429,250 @@ function farTile() {
     ol, Math.min(...paths.map((p) => p.start)));
 }
 
+/* ——— Połączenia: graf przeczytanych haseł (jak w Obsidianie) ———
+   Punkt = hasło, linia = link w którąkolwiek stronę. Widok ogólny: najwyżej NET_MAX najmocniej połączonych,
+   nazwy tylko głównych haseł grup. Stuknięcie: zostaje wyłącznie wybrane hasło i te, z którymi się łączy
+   (po NET_PAGE, z nazwami) — nic w tle, czego nie da się stuknąć. Hasła bez połączeń nie są rysowane.
+   Kolor = grupa haseł gęsto powiązanych ze sobą; barwy dostaje tylko NET_COLORS największych, reszta jest
+   neutralna, więc przy wielu grupach kolorów nie przybywa. Linki: magazyn `links`, liczone po wejściu w pigułkę. */
+const NET_W = 303, NET_H = 336, NET_MAX = 60, NET_PAGE = 8;
+const NET_COLORS = ['#f6b3d3', '#afa2f6', '#e9b640', '#8fd0c0', '#ff9d85'], NET_PLAIN = '#aeb6dc';
+const net = { key: null, graph: null, busy: false, status: '', alias: new Map(), asked: new Set(), hits: [] };
+const netKey = () => [...state.reads.values()].filter((r) => isRead(r.title)).map((r) => r.title).sort().join('|');
+const clampN = (x, a, b) => Math.max(a, Math.min(b, x));
+
+// Przekierowania prowadzące do przeczytanych haseł (np. „Warhol” → „Andy Warhol”): po 50 haseł w zapytaniu, raz na sesję.
+async function netAliases(titles) {
+  for (const lang of new Set(titles.map(langOf))) {
+    const todo = titles.filter((t) => langOf(t) === lang && !net.asked.has(t));
+    for (let i = 0; i < todo.length; i += 50) {
+      const part = todo.slice(i, i + 50);
+      for (let more = {}, n = 0; more && n < 8; n++) {
+        const d = await api({ action: 'query', prop: 'redirects', rdlimit: 'max', titles: part.map(bareTitle).join('|'), ...more }, lang);
+        for (const p of d.query?.pages || []) for (const r of p.redirects || []) net.alias.set(keyFor(lang, r.title), keyFor(lang, p.title));
+        more = d.continue;
+      }
+      part.forEach((t) => net.asked.add(t));
+    }
+  }
+}
+async function loadNet() {
+  if (net.busy) return;
+  net.busy = true;
+  const show = (t) => { net.status = t; const p = $('#net-status'); if (p) p.textContent = t; };
+  show('Liczę…');
+  const key = netKey();
+  try {
+    await backfillLinks((i, n) => { if (n) show(`Pobieram linki z przeczytanych haseł: ${i} z ${n}`); });
+    await netAliases(key.split('|').filter(Boolean));
+  } catch { /* bez internetu: graf z tego, co już jest w pamięci */ }
+  net.graph = buildNet();
+  net.key = key;
+  net.busy = false;
+  if (!$('#view-stats').hidden && stat.group === 'net') renderStats();
+}
+
+// Dane grafu: {K: [hasło], NB: [[sąsiedzi]], fresh: [ile nowych haseł linkuje], color: [barwa], top: [pokazane], P: pozycje}.
+function buildNet() {
+  const idx = new Map(), K = [], src = [], since = [];
+  for (const r of state.reads.values()) {
+    if (!isRead(r.title) || !links.mem.has(r.title)) continue;
+    const k = oneKey(r.title);
+    if (!idx.has(k)) { idx.set(k, K.length); K.push(r.title); src.push([]); since.push(Infinity); }
+    const i = idx.get(k);
+    src[i].push(r.title);
+    since[i] = Math.min(since[i], r.seenAt || r.at || Infinity);
+  }
+  const sets = K.map(() => new Set()), fresh = K.map(() => new Set());
+  const real = (t) => canon(net.alias.get(t) || t);
+  src.forEach((titles, i) => titles.forEach((t) => links.mem.get(t).out.forEach((o) => {
+    const c = real(o), j = idx.get(oneKey(c));
+    if (j === i) return;
+    if (j != null) { sets[i].add(j); sets[j].add(i); } else if (!isKnown(c)) fresh[i].add(c);
+  })));
+  const NB = sets.map((x) => [...x]), deg = NB.map((x) => x.length), E = [];
+  NB.forEach((l, i) => l.forEach((j) => { if (i < j) E.push([i, j]); }));
+  const by = K.map((_, i) => i).filter((i) => deg[i]).sort((a, b) => deg[b] - deg[a] || since[a] - since[b]);
+
+  // Grupy: łączymy te, które mają ze sobą więcej linków, niż wynikałoby z przypadku (modularność).
+  let com = K.map((_, i) => i);
+  for (const m2 = 2 * E.length; E.length;) {
+    const tot = new Map(), bet = new Map();
+    com.forEach((c, i) => tot.set(c, (tot.get(c) || 0) + deg[i]));
+    for (const [a, b] of E) if (com[a] !== com[b]) { const x = Math.min(com[a], com[b]) * 1e5 + Math.max(com[a], com[b]); bet.set(x, (bet.get(x) || 0) + 1); }
+    let best = null;
+    for (const [x, n] of bet) { const a = Math.floor(x / 1e5), b = x % 1e5, g = n / m2 - tot.get(a) * tot.get(b) / m2 / m2; if (g > 1e-9 && (!best || g > best[0])) best = [g, a, b]; }
+    if (!best) break;
+    com = com.map((c) => (c === best[2] ? best[1] : c));
+  }
+  const groups = new Map();
+  by.forEach((i) => { if (!groups.has(com[i])) groups.set(com[i], []); groups.get(com[i]).push(i); });
+  const big = [...groups.values()].sort((a, b) => b.length - a.length);
+  // Barwa idzie za najstarszym hasłem grupy, nie za jej miejscem w kolejności, więc nie przeskakuje przy czytaniu.
+  const inked = big.slice(0, NET_COLORS.length).sort((a, b) => Math.min(...a.map((i) => since[i])) - Math.min(...b.map((i) => since[i])));
+  const color = K.map(() => NET_PLAIN);
+  inked.forEach((g, n) => g.forEach((i) => { color[i] = NET_COLORS[n]; }));
+
+  // Pokazane: trzon największych grup, potem najmocniej połączone — ale tylko te, które mają na rysunku sąsiada
+  // (żadnych samotnych kropek).
+  const fits = by.length <= NET_MAX, on = new Set(fits ? by : inked.flatMap((x) => x.slice(0, 8)));
+  for (const i of by) if (on.size < NET_MAX && NB[i].some((j) => on.has(j))) on.add(i);
+  for (const i of [...on]) if (!NB[i].some((j) => on.has(j))) on.delete(i);
+  const top = by.filter((i) => on.has(i));
+  const shared = (a, b) => NB[a].reduce((n, x) => n + sets[b].has(x), 0);
+  // W widoku ogólnym każde hasło rysuje tylko dwie najmocniejsze linie — komplet widać po stuknięciu.
+  const thin = new Set();
+  top.forEach((i) => NB[i].filter((j) => on.has(j)).sort((a, b) => shared(i, b) - shared(i, a) || deg[b] - deg[a]).slice(0, 2).forEach((j) => thin.add(Math.min(i, j) + ',' + Math.max(i, j))));
+  const g = { K, NB, deg, fresh: fresh.map((x) => x.size), com, color, inked, by, top, thin: [...thin].map((x) => x.split(',').map(Number)), since: Math.min(...since) };
+  g.P = netLayout(g, E.filter(([a, b]) => on.has(a) && on.has(b)));
+  return g;
+}
+const netR = (g, i) => (g.top.length > 30 ? 3.4 : 4.6) + Math.sqrt(g.deg[i]) * (g.top.length > 30 ? 1.3 : 2);
+
+// Układ siłowy: hasła się odpychają, linki je przyciągają. Trzy próby bez losowania, wygrywa najluźniejsza.
+function netLayout(g, E) {
+  const T = g.top, n = T.length, at = new Map(T.map((i, k) => [i, k])), L = n > 30 ? 46 : 64, e = E.map(([a, b]) => [at.get(a), at.get(b), g.com[a] === g.com[b] ? 1 : .35, 1 / Math.sqrt(Math.min(g.deg[a], g.deg[b]))]);
+  let win = null;
+  for (let seed = 0; seed < 3 && n > 1; seed++) {
+    const P = T.map((i, k) => { const a = g.com[i] * 2.4 + seed * .9 + k * .37, r = 90 + ((k * 7 + seed * 5) % 11) * 7; return [Math.cos(a) * r, Math.sin(a) * r]; });
+    for (let t = 0; t < 340; t++) {
+      const step = (1 - t / 340) * 9 + .3, F = P.map(() => [0, 0]);
+      const push = (i, j, dx, dy, f) => { F[i][0] += dx * f; F[i][1] += dy * f; F[j][0] -= dx * f; F[j][1] -= dy * f; };
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const dx = P[i][0] - P[j][0], dy = P[i][1] - P[j][1], d = Math.hypot(dx, dy) || .1; push(i, j, dx, dy, Math.min(L * L / d / d, 4) * (g.com[T[i]] === g.com[T[j]] ? 1 : 1.5) * L / 12 / d); }
+      for (const [a, b, w, q] of e) { const dx = P[a][0] - P[b][0], dy = P[a][1] - P[b][1], d = Math.hypot(dx, dy) || .1; push(a, b, dx, dy, -d / L * w * q / 18); }
+      P.forEach((p, i) => { const x = F[i][0] - p[0] * .035, y = F[i][1] - p[1] * .035, l = Math.hypot(x, y) || 1, m = Math.min(l, step) / l; p[0] += x * m; p[1] += y * m; });
+    }
+    const X = P.map((p) => p[0]), Y = P.map((p) => p[1]), x0 = Math.min(...X), y0 = Math.min(...Y), xs = Math.max(...X) - x0 || 1, ys = Math.max(...Y) - y0 || 1;
+    P.forEach((p) => { p[0] = 18 + (p[0] - x0) / xs * (NET_W - 36); p[1] = 16 + (p[1] - y0) / ys * (NET_H - 48); });
+    let tight = 0;
+    for (let t = 0; t < 60; t++) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const dx = P[i][0] - P[j][0], dy = P[i][1] - P[j][1], d = Math.hypot(dx, dy) || .1, gap = netR(g, T[i]) + netR(g, T[j]) + 7;
+      if (d >= gap) continue;
+      const q = (gap - d) / 2 / d;
+      if (t === 59) tight += gap - d;
+      for (const [k, s] of [[i, q], [j, -q]]) { P[k][0] = clampN(P[k][0] + dx * s, 14, NET_W - 14); P[k][1] = clampN(P[k][1] + dy * s, 12, NET_H - 30); }
+    }
+    if (!win || tight < win[0]) win = [tight, P];
+  }
+  return new Map(T.map((i, k) => [i, win ? win[1][k] : [NET_W / 2, NET_H / 2]]));
+}
+
+const netPen = document.createElement('canvas').getContext('2d');
+const netWide = (t) => { netPen.font = '600 13px "Inter Tight", sans-serif'; return netPen.measureText(t).width; };
+function netLines(title) {
+  const t = shownTitle(title), w = t.split(' ');
+  if (netWide(t) <= 86 || w.length < 2) return [t];
+  let best = null;
+  for (let i = 1; i < w.length; i++) { const l = [w.slice(0, i).join(' '), w.slice(i).join(' ')], m = Math.max(...l.map(netWide)); if (!best || m < best[0]) best = [m, l]; }
+  return best[1];
+}
+const boxHit = (b, used) => used.some((u) => b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1]);
+
+function netOverview(g, svg) {
+  const P = g.P, used = g.top.map((i) => { const [x, y] = P.get(i), r = netR(g, i) + 2; return [x - r, y - r, x + r, y + r]; });
+  for (const [a, b] of g.thin) { const same = g.com[a] === g.com[b]; svgEl('path', { d: `M${P.get(a)}L${P.get(b)}`, stroke: same ? g.color[a] : '#fffcf5', 'stroke-opacity': same ? .5 : .3, 'stroke-width': 1.2 }, svg); }
+  const first = g.by[0], names = [first, ...g.inked.map((x) => x[0]).filter((i) => i !== first)];
+  for (const i of [...g.top].reverse()) { const [x, y] = P.get(i); svgEl('circle', { cx: x, cy: y, r: netR(g, i), fill: g.color[i], ...(i === first && { stroke: '#fffcf5', 'stroke-width': 2.5 }) }, svg); net.hits.push([i, x, y]); }
+  for (const i of names) {                                               // najbliższe wolne miejsce; dalej niż przy punkcie — z kreską
+    const ln = netLines(g.K[i]), w = Math.max(...ln.map(netWide)), h = ln.length * 14, [x, y] = P.get(i), r = netR(g, i);
+    let spot = null;
+    for (let d = 0; d <= 110 && !spot; d += 4) for (let a = 0; a < 28 && !spot; a++) {
+      const t = Math.PI / 2 + (a % 2 ? 1 : -1) * Math.ceil(a / 2) * Math.PI / 14, cx = x + Math.cos(t) * (w / 2 + r + 3 + d), cy = y + Math.sin(t) * (h / 2 + r + 3 + d);
+      const b = [cx - w / 2 - 3, cy - h / 2 - 2, cx + w / 2 + 3, cy + h / 2 + 2];
+      if (b[0] >= -9 && b[2] <= NET_W + 9 && b[1] >= -8 && b[3] <= NET_H + 8 && !boxHit(b, used)) spot = [cx, cy, b];
+    }
+    if (!spot) continue;
+    const b = spot[2], nx = clampN(x, b[0] + 3, b[2] - 3), ny = clampN(y, b[1] + 2, b[3] - 2), d = Math.hypot(nx - x, ny - y);
+    used.push(b);
+    if (d > r + 9) svgEl('path', { d: `M${x + (nx - x) * r / d} ${y + (ny - y) * r / d}L${nx} ${ny}`, stroke: '#fffcf5', 'stroke-width': 1.2 }, svg);
+    netName(g, i, ln, spot[0], spot[1] - h / 2, svg, g.color[i]);
+  }
+}
+function netName(g, i, ln, x, y, svg, fill) {
+  const a = svgEl('g', { 'data-net': g.K[i], role: 'button', tabindex: 0, 'aria-label': shownTitle(g.K[i]), fill }, svg);
+  ln.forEach((t, k) => { svgEl('text', { x, y: y + 11 + k * 14, 'text-anchor': 'middle' }, a).textContent = t; });
+}
+// Wybrane hasło w środku, połączone na elipsie wokół niego (kierunki jak w widoku ogólnym), nazwa pod punktem.
+function netFocus(g, n, page, svg) {
+  const nb = [...g.NB[n]].sort((a, b) => g.deg[b] - g.deg[a]), show = nb.slice(page * NET_PAGE, (page + 1) * NET_PAGE), m = show.length, cx = NET_W / 2, cy = NET_H / 2 - 10, me = g.P.get(n);
+  const dir = (i, k) => { const p = g.P.get(i); return p && me ? Math.atan2(p[1] - me[1], p[0] - me[0]) : k * 2.4; };
+  const ring = show.map((i, k) => [i, dir(i, k)]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+  let best = null;
+  for (let o = 0; o < 24; o++) {
+    const pos = ring.map((i, k) => { const a = -Math.PI + (o / 24 + k) / m * 2 * Math.PI; return [cx + Math.cos(a) * 106, cy + Math.sin(a) * (m > 5 ? 130 : 104)]; });
+    const used = [[cx - 14, cy - 14, cx + 14, cy + 14], ...pos.map(([x, y]) => [x - 9, y - 9, x + 9, y + 9])], put = [];
+    ring.forEach((i, k) => {
+      const ln = netLines(g.K[i]), w = Math.max(...ln.map(netWide)), h = ln.length * 14, [x, y] = pos[k], lx = clampN(x, w / 2 - 8, NET_W + 8 - w / 2);
+      const own = used.splice(k + 1, 1)[0];
+      const under = y + 11, over = y - 11 - h, top = (y < cy - 20 ? [over, under] : [under, over]).find((t) => !boxHit([lx - w / 2 - 2, t - 1, lx + w / 2 + 2, t + h + 1], used));
+      used.splice(k + 1, 0, own);
+      if (top != null) { used.push([lx - w / 2 - 2, top - 1, lx + w / 2 + 2, top + h + 1]); put.push([i, ln, lx, top]); }
+    });
+    if (!best || put.length > best.put.length) best = { pos, put };
+    if (put.length === m) break;
+  }
+  ring.forEach((i, k) => svgEl('path', { d: `M${cx} ${cy}L${best.pos[k]}`, stroke: g.color[i], 'stroke-width': 2 }, svg));
+  ring.forEach((i, k) => { const [x, y] = best.pos[k]; svgEl('circle', { cx: x, cy: y, r: 8, fill: g.color[i] }, svg); net.hits.push([i, x, y]); });
+  svgEl('circle', { cx, cy, r: 12, fill: g.color[n], stroke: '#fffcf5', 'stroke-width': 3 }, svg);
+  for (const [i, ln, x, y] of best.put) { netName(g, i, ln, x, y, svg, '#fffcf5'); net.hits.push([i, x, y + ln.length * 7]); }
+  return nb.length;
+}
+
+function netTile() {
+  if (net.key !== netKey() || !net.graph) {
+    loadNet();
+    const p = node('p', 'empty', net.status || 'Liczę…');
+    p.id = 'net-status';
+    p.setAttribute('role', 'status');
+    return p;
+  }
+  const g = net.graph;
+  if (!g.by.length) return node('p', 'empty', 'Połączenia pojawią się, gdy przeczytasz hasła, które do siebie linkują.');
+  const open = stat.open.has('net'), picked = g.K.indexOf(stat.net), n = picked < 0 ? g.by[0] : picked, k = g.deg[n];
+  const svg = svgEl('svg', { viewBox: `0 0 ${NET_W} ${NET_H}`, class: 'st-svg st-net-svg' });
+  net.hits = [];
+  const row = node('div', 'st-net-row');
+  if (picked < 0) {
+    netOverview(g, svg);
+    if (g.by.length > g.top.length) row.append(node('span', null, `${g.top.length} najmocniej połączonych z ${g.by.length}`));
+    if (open) { const [x, y] = g.P.get(n); callout(svg, x, y, 'punkt to hasło, linia to link', y > 120); }
+  } else {
+    const pages = Math.ceil(netFocus(g, n, stat.netPage, svg) / NET_PAGE);
+    const button = (t, key) => { const b = node('button', 'st-more', t); b.type = 'button'; b.dataset[key] = '1'; row.append(b); };
+    button('wszystkie grupy', 'netall');
+    if (pages > 1) button(stat.netPage + 1 < pages ? `jeszcze ${k - (stat.netPage + 1) * NET_PAGE}` : 'od początku', 'netmore');
+  }
+  const box = node('div');
+  box.append(row, svg);
+  const el = statTile('net', 'Jak łączą się Twoje hasła', '', '', '', box, g.since), head = node('div', 'st-who');
+  head.setAttribute('aria-live', 'polite');
+  const name = node('b', null, shownTitle(g.K[n]));
+  name.lang = langOf(g.K[n]);
+  const f = g.fresh[n];
+  head.append(name, node('span', null, picked < 0 ? `łączy najwięcej Twoich haseł: ${k}`
+    : `łączy się z ${k} ${k === 1 ? 'Twoim hasłem' : 'Twoimi hasłami'} i prowadzi do ${f} ${f === 1 ? 'nowego' : 'nowych'}`));
+  el.querySelector('.st-num').replaceWith(head);
+  return el;
+}
+// Stuknięcie w graf: najbliższe hasło w zasięgu palca, a w puste miejsce — powrót do całości.
+function netTap(e) {
+  const svg = e.target.closest('.st-net-svg');
+  if (!svg) return false;
+  const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * NET_W, y = (e.clientY - r.top) / r.height * NET_H;
+  const near = net.hits.map(([i, a, b]) => [Math.hypot(a - x, b - y), i]).sort((a, b) => a[0] - b[0])[0];
+  const named = e.target.closest('[data-net]')?.dataset.net;
+  stat.net = named || (near && near[0] < 30 ? net.graph.K[near[1]] : null);
+  stat.netPage = 0;
+  renderStats();
+  return true;
+}
+
 // Kolejne grupy dochodzą tutaj razem ze swoimi kaflami.
 const STAT_GROUPS = [
   { id: 'czas', name: 'Czas i rytm', tiles: [heatTile, hourTile, roseTile] },
   { id: 'hasla', name: 'Hasła', tiles: [newTile, wordsTile] },
-  { id: 'tropy', name: 'Tropy', tiles: [farTile] }
+  { id: 'tropy', name: 'Tropy', tiles: [farTile] },
+  { id: 'net', name: 'Połączenia', tiles: [netTile] }
 ];
 function renderStats() {
   $('#st-pills').replaceChildren(...STAT_GROUPS.map((g) => {
@@ -3443,6 +3682,8 @@ function renderStats() {
     b.setAttribute('aria-pressed', String(g.id === stat.group));
     return b;
   }));
+  const pills = $('#st-pills'), cur = pills.querySelector('[aria-pressed="true"]');   // wybrana pigułka zawsze cała widoczna
+  pills.scrollLeft = Math.max(0, cur.offsetLeft - pills.offsetLeft - (pills.clientWidth - cur.offsetWidth) / 2);
   const tiles = STAT_GROUPS.find((g) => g.id === stat.group).tiles.map((f) => f()).filter(Boolean);
   $('#st-tiles').replaceChildren(...(tiles.length ? tiles : [node('p', 'empty', 'Statystyki pojawią się po pierwszych przeczytanych hasłach.')]));
 }
@@ -3451,16 +3692,19 @@ function openStats() {
   document.title = 'Statystyki · Zakamarki';
   setProgress(0);
   window.scrollTo(0, 0);
-  stat.cell = stat.day = stat.band = stat.week = stat.word = null;
+  stat.cell = stat.day = stat.band = stat.week = stat.word = stat.net = null;
   renderStats();
 }
 function statTap(target) {
-  const d = target.closest('[data-g], [data-i], [data-cell], [data-day], [data-band], [data-week], [data-word], [data-more]')?.dataset;
+  const d = target.closest('[data-g], [data-i], [data-cell], [data-day], [data-band], [data-week], [data-word], [data-more], [data-net], [data-netall], [data-netmore]')?.dataset;
   if (!d) return false;
-  if (d.g) { stat.group = d.g; stat.cell = stat.day = stat.band = stat.week = stat.word = null; }
+  if (d.g) { stat.group = d.g; stat.cell = stat.day = stat.band = stat.week = stat.word = stat.net = null; }
   else if (d.i) { if (!stat.open.delete(d.i)) stat.open.add(d.i); }
   else if (d.cell) stat.cell = stat.cell === Number(d.cell) ? null : Number(d.cell);
   else if (d.word) stat.word = stat.word === d.word ? null : d.word;
+  else if (d.net) { stat.net = d.net; stat.netPage = 0; }
+  else if (d.netall) stat.net = null;
+  else if (d.netmore) stat.netPage = (stat.netPage + 1) * NET_PAGE < net.graph.deg[net.graph.K.indexOf(stat.net)] ? stat.netPage + 1 : 0;
   else if (d.more) stat.allWords = !stat.allWords;
   else if (d.week) stat.week = stat.week === Number(d.week) ? null : Number(d.week);
   else if (d.band) stat.band = stat.band === Number(d.band) ? null : Number(d.band);
@@ -3471,9 +3715,9 @@ function statTap(target) {
   $(`#view-stats [data-${k}="${CSS.escape(v)}"]`)?.focus?.({ preventScroll: true });
   return true;
 }
-$('#view-stats').addEventListener('click', (e) => statTap(e.target));
+$('#view-stats').addEventListener('click', (e) => netTap(e) || statTap(e.target));
 $('#view-stats').addEventListener('keydown', (e) => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-day], [data-band], [data-week]') && statTap(e.target)) e.preventDefault();
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-day], [data-band], [data-week], [data-net]') && statTap(e.target)) e.preventDefault();
 });
 
 /* ——— routing: adres #/wiki/Tytuł otwiera artykuł; przycisk „wstecz” działa naturalnie ——— */

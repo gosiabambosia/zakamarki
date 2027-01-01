@@ -14,7 +14,7 @@ Działa pod adresem: https://gosiabambosia.github.io/zakamarki/
 | `manifest.webmanifest`, `sw.js`, `icons/` | instalacja jako aplikacja i praca offline; `icons/icon.svg` to źródło ikon |
 | `tools/check.mjs` | skrypt kontrolny przed wysłaniem (uruchamia go też lokalny hook `pre-push`) |
 | `CLAUDE.md` | kontekst projektu dla Claude Code |
-| `docs/` | plan etapów (`PLAN.md`), kierunek wizualny (`STYL.md`), lista statystyk (`STATYSTYKI.md`), handoffy z sesji |
+| `docs/` | plan etapów (`PLAN.md`), kierunek wizualny (`STYL.md`), lista statystyk (`STATYSTYKI.md`), problemy i rozwiązania (`DYLEMATY.md`), handoffy z sesji |
 
 Dane czytania (tropy, historia, półki, zakreślenia) leżą wyłącznie w pamięci przeglądarki na danym urządzeniu (IndexedDB); przenosi je plik kopii zapasowej z ekranu startowego. Repozytorium zawiera tylko kod.
 

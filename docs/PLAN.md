@@ -1,8 +1,8 @@
 # Zakamarki — koncepcja i plan
 
-## Gdzie jesteśmy (aktualizuj przy każdej rundzie; stan: 2027-01-01, v40)
+## Gdzie jesteśmy (aktualizuj przy każdej rundzie; stan: 2027-01-01, v41)
 
-**Teraz: etap 5a, statystyki z własnego śladu → mapa linków.** Pigułki Czas i rytm oraz Hasła gotowe. Pozycje pochodzą z jej wyboru 25 statystyk (`docs/STATYSTYKI.md`). Kolumna „Gdzie to już widać” = test powtórzeń: jeśli odpowiedź jest na innym ekranie, pozycja wypada.
+**Etap 5a (statystyki z własnego śladu) gotowy**, poza odłożonymi kaflami Tropów. **Następne: 5c, tematyka (Wikidata).** Pozycje pochodzą z jej wyboru 25 statystyk (`docs/STATYSTYKI.md`). Kolumna „Gdzie to już widać” = test powtórzeń: jeśli odpowiedź jest na innym ekranie, pozycja wypada.
 
 | Statystyka | Stan | Gdzie to już widać |
 |---|---|---|
@@ -12,7 +12,7 @@
 | najdalej od początku | ✅ v32 | nigdzie |
 | nowe hasła w tygodniach | ✅ v38 | start ma tylko bieżący tydzień i sumę |
 | tłumaczenia (sprawdzane słowa) | ✅ v40 | nigdzie |
-| **połączenia haseł** (gęstość), w nim brzeg mapy jako jedno zdanie | **🔶 wybiera wersję grafu: `.drafts/makiety/polaczenia.html`** | nigdzie (konkretne cele: ekran Węzły; sieć tylko przeczytanych; Atlas 5b ma ją rozwinąć o nieprzeczytane i regiony, nie rysować drugi raz) |
+| **połączenia haseł** (gęstość), w nim brzeg mapy jako jedno zdanie | ✅ v41 (graf w pigułce Połączenia) | nigdzie (konkretne cele: ekran Węzły; sieć tylko przeczytanych; Atlas 5b ma ją rozwinąć o nieprzeczytane i regiony, nie rysować drugi raz) |
 | epoki, miejsca, rodzaje, ludzie (5c, Wikidata) | potem | nigdzie |
 | kategorie, niszowość | potem | kategorie mogą powtórzyć „rodzaje” z 5c — rozstrzygnąć po 5c |
 | tropy, długość, kształt, mosty | ⏸ odłożone, bez jej słowa nie wdrażać | po części mapa tropu |
