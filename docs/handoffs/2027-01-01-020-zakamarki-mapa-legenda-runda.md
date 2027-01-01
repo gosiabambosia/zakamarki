@@ -1,8 +1,8 @@
-# Handoff: Zakamarki — mapa tropu (v33), dzienny czas czytania i nazwy kolorów (v34), znak Statystyk (v35)
+# Handoff: Zakamarki — mapa tropu (v33), dzienny czas czytania i nazwy kolorów (v34), znak Statystyk (v35), Pora dnia (v36)
 
 **Data:** 2027-01-01
-**Stan:** `zakamarki-v35` na `main`. Baza v5, kopia v5 (doszło pole `hlNames`; starsze pliki wczytują się bez zmian).
-**Następny krok:** jej wybór w `.drafts/makiety/pora-dnia.html`.
+**Stan:** `zakamarki-v36` na `main`. Baza v5, kopia v5 (doszło pole `hlNames`; starsze pliki wczytują się bez zmian).
+**Następny krok:** jej uwagi do `.drafts/makiety/hasla.html`.
 
 ## Wdrożone (v33), z jej uwag z telefonu
 - **Mapa tropu, „na później”:** żółty kwadrat dostaje każde hasło czekające na półce, także otwarte. Przyczyna: znak i napis miały osobne warunki; teraz decyduje `stepMark()`, z której korzystają też kropki tropów na starcie.
@@ -15,7 +15,7 @@
 - **Czas czytania:** kafelek = jeden dzień (`heatTile()`).
 - **„i” we wszystkich kaflach:** podpis na rysunku (`callout()` w SVG, `.st-pill` w HTML), reszta przygaszona, pod spodem „od kiedy”.
 - **Nazwy kolorów zakreślaczy:** ekran Zakreślenia → „Nazwy kolorów”; widać je w pasku zaznaczenia, filtrze i statystykach. Klucz `hlNames` w `kv`; w kopii i imporcie (tutejsza nazwa wygrywa).
-- **Kafel Zakreślenia** (pigułka Zakreślenia): paski kolorów, po stuknięciu cele linków ze znakiem stanu.
+- **Kafel Zakreślenia** (usunięty w v36, powtarzał zakładkę): paski kolorów, po stuknięciu cele linków ze znakiem stanu.
 
 ## Odrzucone
 „Czeka na Ciebie” i słoje „Nowe hasła”: „nieczytelne, niejasne i przekombinowane, przerost formy nad treścią”. Dni tygodnia jako kropki lub szerokie pola. Znaki: rozeta, rosnące kropki.
@@ -24,8 +24,12 @@
 - **Znak Statystyk:** A3, wdrożony (v35), wybrany pomiarem na jej prośbę.
 - **Dni tygodnia z porami:** wszystkie cztery odrzucone; chciała średniej, nie konkretnego dnia tygodnia.
 
+## Wdrożone (v36)
+- **Pora dnia** (`hourTile()`): przeciętny dzień, słupki co 3 godziny; wizyta przez granicę pasma dzieli się na oba.
+- Kafel Zakreślenia usunięty. Ikona Biblioteki pełna, jak reszta paska. Podpis „i” na rozecie nie zasłania już środka.
+
 ## Czeka na jej wybór
-`.drafts/makiety/pora-dnia.html`: przeciętny dzień, średnie minuty dziennie według pory. A nazwane pory (polecam), B słupki co 3 godziny, C rozeta-zegar. To moje odczytanie jej uwagi, do potwierdzenia. Nowy kafel obok „Dni tygodnia”, kolor do ustalenia. Mianownik: wszystkie dni od początku pomiaru, także bez czytania. Podpis „i” na rozecie w aplikacji zasłania środek, do poprawienia.
+`.drafts/makiety/hasla.html`: Przeczytane akapity, Nowe hasła, Zostawione w połowie, jako jeden system. Zasady z jej briefu: `docs/STYL.md`, „System statystyk”.
 
 ## Węzły — jak je zobaczyć
 Węzeł wymaga linków z 3 różnych rodzin tropów. Policzone `computeNodes()` na tropie z jej ekranu (dane z bieżącej Wikipedii): po dodaniu **Anthology Film Archives** i **Underground film**, każde jako osobny trop ze startu i przeczytane w ≥ 15%, węzłów jest 13 zamiast 0 (Jonas Mekas, Experimental film, Tony Conrad…).
@@ -43,14 +47,14 @@ Węzeł wymaga linków z 3 różnych rodzin tropów. Policzone `computeNodes()` 
 Pracujemy nad Zakamarkami: osobistym czytnikiem angielskiej Wikipedii (PWA, czysty HTML/CSS/JS, bez frameworka, GitHub Pages). Repozytorium: ~/Projekty/zakamarki (push na main = wdrożenie; hook pre-push uruchamia tools/check.mjs).
 
 Na start:
-1. Wywołaj skill task-observer (dziennik: ~/Projekty/.task-observer/observation-log.md); obserwacje OPEN stosuj, zwłaszcza O13–O41.
+1. Wywołaj skill task-observer (dziennik: ~/Projekty/.task-observer/observation-log.md); obserwacje OPEN stosuj, zwłaszcza O13–O42.
 2. Obowiązuje NAJNOWSZY handoff w docs/handoffs (przy pisaniu tego promptu: 020). Przeczytaj go razem z CLAUDE.md, docs/STYL.md („Wygoda i ilość treści”, „Statystyki”) i docs/STATYSTYKI.md. git status, git log -5.
 3. Podgląd: preview_start {name: "zakamarki"}; w karcie fetch('/README.md', {cache:'no-store'}) = 200.
 
 Zadanie — etap 5a, ciąg dalszy:
-1. Zapytaj, jak v33–v35 działają na telefonie i czy pojawiły się Węzły. Poprawki przed nowymi rzeczami.
-2. Weź mój wybór z pora-dnia.html (jeśli go nie podałam, otwórz makietę i zapytaj), ustal ze mną kolor i wdroż.
-3. Pigułka Hasła: zostawione w połowie, nowe hasła, przeczytane akapity; potem Na później i sprawdzane słowa. Formy dosłowne i od razu czytelne (lista z nazwami, pasek, liczba), bez metafor do rozszyfrowania. Po 2–3 propozycje jednej rzeczy, na mojej kopii (wczytuję plik sama), wdrożenie po moim wyborze.
+1. Zapytaj, jak v33–v36 działają na telefonie i czy pojawiły się Węzły. Poprawki przed nowymi rzeczami.
+2. Weź moje uwagi do hasla.html (jeśli ich nie podałam, otwórz makietę i zapytaj) i wdroż pigułkę Hasła. Stuknięcie w „Zostawione w połowie” otwiera hasło w miejscu, w którym skończyłam.
+3. Następna pigułka: Na później i sprawdzane słowa, według „Systemu statystyk” w docs/STYL.md. Sprawdź najpierw, czy nie powtarza innego ekranu. Makieta na mojej kopii (wczytuję plik sama), wdrożenie po moim wyborze.
 Cztery kafle Tropów są odłożone — nie wdrażaj ich bez mojego słowa.
 
 Zasady: po polsku, krótko, wygoda używania zawsze obok wyglądu, mało tekstu i symboli naraz, jedno słowo na jeden stan. Opcje próbką, kształtem, położeniem. Makiety tylko z serwera, sprawdzone w 375 px i nocą. Uwagi z używania zapisuj jako zasady. Każdą odpowiedź kończ sekcją „Dalej”. Nigdy nie commituj moich danych ani plików kopii. Przy zmianie plików aplikacji podbij CACHE; przy zmianie schematu bazy DB_VERSION, migracja, BACKUP_VERSION i przypomnienie o kopii. Na koniec handoff z promptem, aktualizacja PLAN/STYL, commit, push; pokaż obserwacje task-observer.

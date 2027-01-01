@@ -14,7 +14,7 @@ statystyki · czas, dni-tyg, kalendarz, długość, tropy, kształt, daleko, mos
 
 - [x] **czas czytania** (`czas`) — Suma czasu spędzonego w hasłach; dziś, w tygodniu, razem. _Źródło: pomiar czasu i akapitów · od 18 lis._
 - [ ] **typowa wizyta** (`wizyta`) — Jak długo zostajesz w haśle: ile wizyt to przeskok (< 30 s), ile czytanie (> 5 min). _Źródło: pomiar czasu i akapitów · od 18 lis._
-- [ ] **pora dnia** (`pora`) — Otwarcia haseł według godziny; jaka część przypada na noc. _Źródło: historia otwarć · od 16 lis._
+- [x] **pora dnia** (`pora`) — Otwarcia haseł według godziny; jaka część przypada na noc. _Źródło: historia otwarć · od 16 lis._
 - [x] **dni tygodnia** (`dni-tyg`) — W które dni tygodnia czytasz najwięcej. _Źródło: historia otwarć · od 16 lis._
 - [x] **kalendarz** (`kalendarz`) — Dni z czytaniem, obecna seria dni pod rząd, najdłuższa seria. _Źródło: historia otwarć · od 16 lis._
 - [ ] **sesje** (`sesje`) — Ciągi czytania bez przerwy dłuższej niż 30 min: ile ich jest, jak długie, ile haseł w jednej. _Źródło: historia otwarć · od 16 lis._
@@ -75,9 +75,9 @@ statystyki · czas, dni-tyg, kalendarz, długość, tropy, kształt, daleko, mos
 
 ## Wygląd (od 2026-11-23)
 
-Ekran: pigułki grup u góry, jedna grupa naraz; grupa „Wikidata” w aplikacji nazywa się **Tematyka**. Wybrane formy: `czas` — heatmapa: wiersz = tydzień, kolumny = 3-godzinne bloki, doba od południa (wybrana 2026-12-23), `dni-tyg` — rozeta (liczy **różne hasła dziennie**, średnio na dzień danego typu, z „×N” dni w danych). **Wdrożone: `czas` (od v34 kafelek = dzień), `dni-tyg`, `daleko`, `zakreślenia` + `dokąd` (v34).** Odłożone formy: `tropy`, `długość`, `kształt`, `mosty` (`.drafts/makiety/statystyki-tropy.html`), `kalendarz` (`.drafts/makiety/statystyki-czas.html`). Pozostałe — jeszcze do wyboru.
+Ekran: pigułki grup u góry, jedna grupa naraz; grupa „Wikidata” w aplikacji nazywa się **Tematyka**. Wybrane formy: `czas` — heatmapa: wiersz = tydzień, kolumny = 3-godzinne bloki, doba od południa (wybrana 2026-12-23), `dni-tyg` — rozeta (liczy **różne hasła dziennie**, średnio na dzień danego typu, z „×N” dni w danych). **Wdrożone: `czas` (od v34 kafelek = dzień), `dni-tyg`, `daleko`, `pora` (v36, średnio minut dziennie co 3 godziny).** W makiecie: `akapity`, `nowe`, `porzucone` (`.drafts/makiety/hasla.html`). Odłożone formy: `tropy`, `długość`, `kształt`, `mosty` (`.drafts/makiety/statystyki-tropy.html`), `kalendarz` (`.drafts/makiety/statystyki-czas.html`). Pozostałe — jeszcze do wyboru.
 
-**Łączenie statystyk (2027-01-01):** przyjęte i wdrożone (v34) `zakreślenia` + `dokąd` w jednym kaflu. Odrzucone formy: `porzucone` + `później` jako okładki w przegródkach, `nowe` + `wzrost` jako słoje. Same statystyki zostają wybrane; potrzebują prostej, dosłownej formy (lista z nazwami, pasek, liczba).
+**Łączenie statystyk (2027-01-01):** `zakreślenia` + `dokąd` wdrożone w v34 i usunięte w v36 (powtarzały zakładkę Zakreślenia). Odrzucone formy: `porzucone` + `później` jako okładki w przegródkach, `nowe` + `wzrost` jako słoje. Same statystyki zostają wybrane; potrzebują prostej, dosłownej formy (lista z nazwami, pasek, liczba).
 
 **Uwagi do liczenia (od v30):** wizyty poniżej 5 s to często hasła mijane przy „wstecz” (w kopii z 23.12: 37 ze 139 zmierzonych) — pomijać je w `nowe`, `kalendarz`, `dni-tyg`; PL i EN tego samego hasła liczyć jako jedno (`oneKey()`); tropy z v30 są krótsze w liczbie (jedno hasło = jedno miejsce), więc przy `tropy` podawać „od kiedy”. **Trop w statystykach = co najmniej dwa hasła** (jak lista Tropy na starcie); w kopii z 23.12: 16 tropów i 22 pojedyncze hasła. **Most = hasło, do którego doszła linkiem w co najmniej dwóch tropach o różnych początkach** — bez tego warunku mostami stawały się hasła otwarte drugi raz przed v30 (Wabi-sabi, Albert Camus). `jak długo czeka` da się liczyć od v30 (`savedMeta.at`).
 
